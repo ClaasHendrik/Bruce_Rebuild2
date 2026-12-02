@@ -36,7 +36,8 @@ class PracticeDataRepositoryTest {
     fun setUp() {
         db = Room.inMemoryDatabaseBuilder(ApplicationProvider.getApplicationContext(), HanseatDatabase::class.java).build()
         practiceDataRepo = PracticeDataRepository(
-            db, db.customerDao(), db.invoiceDao(), db.offerDao(), db.orderDao(), db.deliveryNoteDao(), db.appSettingsDao(),
+            db, db.customerDao(), db.invoiceDao(), db.invoiceLineItemDao(), db.offerDao(), db.orderDao(),
+            db.deliveryNoteDao(), db.appSettingsDao(),
         )
         invoiceRepo = InvoiceRepository(
             db, db.invoiceDao(), db.invoiceLineItemDao(), db.paymentDao(),
@@ -155,5 +156,18 @@ class PracticeDataRepositoryTest {
 
         assertFalse(practiceDataRepo.isDeletionLocked())
         practiceDataRepo.wipeAllPracticeData()
+    }
+
+    @Test
+    fun `loading sample data creates two practice customers and one draft invoice, wipeable afterward`() = runTest {
+        practiceDataRepo.loadSampleData(LocalDate.of(2027, 1, 1))
+
+        assertEquals(2, practiceDataRepo.countPracticeCustomers())
+        val draftInvoices = db.invoiceDao().getAll().filter { it.status == de.hanseat.core.model.InvoiceStatus.DRAFT }
+        assertEquals(1, draftInvoices.size)
+
+        val removed = practiceDataRepo.wipeAllPracticeData()
+        assertEquals(2, removed)
+        assertEquals(0, practiceDataRepo.countPracticeCustomers())
     }
 }

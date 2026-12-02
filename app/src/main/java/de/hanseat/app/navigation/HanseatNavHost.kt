@@ -75,9 +75,16 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
         composable(Routes.HOME) {
             HomeScreen(
                 onOpenCustomers = { navController.navigate(Routes.CUSTOMERS) },
+                onAddCustomer = { navController.navigate(Routes.customerEdit(0)) },
                 onOpenInvoices = { navController.navigate(Routes.INVOICES) },
+                onAddInvoice = { navController.navigate(Routes.invoiceEdit(0)) },
+                onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
                 onOpenOffers = { navController.navigate(Routes.OFFERS) },
+                onAddOffer = { navController.navigate(Routes.offerEdit(0)) },
+                onOpenOffer = { id -> navController.navigate(Routes.offerEdit(id)) },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
+                onAddOrder = { navController.navigate(Routes.orderEdit(0)) },
+                onOpenOrder = { id -> navController.navigate(Routes.orderEdit(id)) },
                 onOpenReceivedInvoices = { navController.navigate(Routes.RECEIVED_INVOICES) },
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onOpenPracticeData = { navController.navigate(Routes.PRACTICE_DATA) },

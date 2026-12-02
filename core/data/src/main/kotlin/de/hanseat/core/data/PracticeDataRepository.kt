@@ -1,8 +1,15 @@
 package de.hanseat.core.data
 
 import androidx.room.withTransaction
+import de.hanseat.core.model.CustomerTaxStatus
+import de.hanseat.core.model.InvoiceStatus
+import de.hanseat.core.model.PRACTICE_DATA_NAME_PREFIX
+import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.PracticeDataDeletionLockedException
+import de.hanseat.core.model.TaxRate
 import de.hanseat.core.model.isPracticeDataCustomerName
+import java.math.BigDecimal
+import java.time.LocalDate
 
 /**
  * §2.3.7: bulk-deletes every customer whose name carries the reserved practice-data prefix,
@@ -16,6 +23,7 @@ class PracticeDataRepository(
     private val db: HanseatDatabase,
     private val customerDao: CustomerDao,
     private val invoiceDao: InvoiceDao,
+    private val invoiceLineItemDao: InvoiceLineItemDao,
     private val offerDao: OfferDao,
     private val orderDao: OrderDao,
     private val deliveryNoteDao: DeliveryNoteDao,
@@ -38,5 +46,49 @@ class PracticeDataRepository(
             customerDao.deleteById(customer.id)
         }
         practiceCustomers.size
+    }
+
+    /**
+     * §2.8 / §2.18: a quick-start dataset for an empty install — two practice customers and one
+     * draft invoice, all under the reserved prefix so they wipe exactly like any other practice
+     * data later. Drafts only, never finalized: finalizing requires the business's own address
+     * (§2.3.3), which an empty install hasn't filled in yet.
+     */
+    suspend fun loadSampleData(today: LocalDate = LocalDate.now()): Unit = db.withTransaction {
+        val businessCustomerId = customerDao.insert(
+            CustomerEntity(
+                name = "${PRACTICE_DATA_NAME_PREFIX}Beispielkunde GmbH", street = "Musterstraße", houseNumber = "12",
+                postalCode = "20095", city = "Hamburg", country = "DE", email = null, phone = null, vatId = null,
+                taxStatus = CustomerTaxStatus.DOMESTIC_BUSINESS, notes = "", customerNumber = null, buyerReference = null,
+            ),
+        )
+        customerDao.insert(
+            CustomerEntity(
+                name = "${PRACTICE_DATA_NAME_PREFIX}Anna Beispiel", street = "Beispielweg", houseNumber = "4",
+                postalCode = "10115", city = "Berlin", country = "DE", email = null, phone = null, vatId = null,
+                taxStatus = CustomerTaxStatus.DOMESTIC_PRIVATE_INDIVIDUAL, notes = "", customerNumber = null, buyerReference = null,
+            ),
+        )
+
+        val invoiceId = invoiceDao.insert(
+            InvoiceEntity(
+                customerId = businessCustomerId, templateId = null, status = InvoiceStatus.DRAFT, number = null,
+                invoiceDate = today, dateOfSupply = today, discountPercent = BigDecimal.ZERO, deliveryAddress = null,
+                paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14, installmentPlan = null,
+                internalNotes = "Beispiel-Entwurf — zum Ausprobieren", isKleinbetragsrechnung = false,
+                frozenCustomer = null, frozenBusiness = null, cancelsInvoiceId = null, isRetroactiveImport = false,
+                retroactiveOriginalNumber = null, retroactiveGrossTotal = null, retroactiveAttachmentPath = null,
+                sourceOrderId = null, sourceOfferId = null,
+            ),
+        )
+        invoiceLineItemDao.insertAll(
+            listOf(
+                InvoiceLineItemEntity(
+                    invoiceId = invoiceId, displayOrder = 0, description = "Beispiel-Leistung", quantity = BigDecimal.ONE,
+                    unitLabel = "pauschal", netUnitPrice = BigDecimal("100.00"), taxRate = TaxRate.STANDARD_19,
+                    sourceProductId = null, attributeValueSnapshot = emptyMap(),
+                ),
+            ),
+        )
     }
 }

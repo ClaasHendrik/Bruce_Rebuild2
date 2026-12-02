@@ -6,6 +6,7 @@ import de.hanseat.core.data.AttributeCategoryRepository
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.DeliveryNoteRepository
+import de.hanseat.core.data.HomeRepository
 import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.KleinunternehmerStatusRepository
@@ -70,9 +71,17 @@ class AppContainer(context: Context) {
         KleinunternehmerStatusRepository(database.invoiceDao(), database.invoiceLineItemDao(), database.customerDao())
     }
 
+    val homeRepository: HomeRepository by lazy {
+        HomeRepository(
+            database.invoiceDao(), database.invoiceLineItemDao(), database.paymentDao(), database.customerDao(),
+            database.offerDao(), database.orderDao(), database.reminderDao(), database.businessProfileDao(),
+            database.appSettingsDao(),
+        )
+    }
+
     val practiceDataRepository: PracticeDataRepository by lazy {
         PracticeDataRepository(
-            database, database.customerDao(), database.invoiceDao(), database.offerDao(),
+            database, database.customerDao(), database.invoiceDao(), database.invoiceLineItemDao(), database.offerDao(),
             database.orderDao(), database.deliveryNoteDao(), database.appSettingsDao(),
         )
     }

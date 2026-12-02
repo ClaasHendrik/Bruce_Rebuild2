@@ -120,6 +120,10 @@ interface OfferDao {
     @Query("SELECT * FROM offers ORDER BY offerDate DESC")
     fun observeAll(): Flow<List<OfferEntity>>
 
+    /** §2.8: one-shot read for the Home dashboard's snapshot report. */
+    @Query("SELECT * FROM offers")
+    suspend fun getAll(): List<OfferEntity>
+
     @Query("SELECT number FROM offers WHERE number LIKE :yearSeriesPrefix || '%' AND number IS NOT NULL")
     suspend fun numbersForYearSeries(yearSeriesPrefix: String): List<String>
 

@@ -186,6 +186,10 @@ interface InvoiceDao {
     @Query("SELECT * FROM invoices ORDER BY invoiceDate DESC")
     fun observeAll(): Flow<List<InvoiceEntity>>
 
+    /** §2.8: one-shot read for the Home dashboard's snapshot report. */
+    @Query("SELECT * FROM invoices")
+    suspend fun getAll(): List<InvoiceEntity>
+
     @Query("SELECT * FROM invoices WHERE customerId = :customerId ORDER BY invoiceDate DESC")
     fun observeByCustomer(customerId: Long): Flow<List<InvoiceEntity>>
 

@@ -25,6 +25,8 @@ data class AppSettings(
     val backupDestinationUri: String? = null,
     val backupEncryptionEnabled: Boolean = true,
     val lastSuccessfulBackupAtEpochSeconds: Long? = null,
+    /** §2.8: so the Home dashboard's backup warning can tell "never run" apart from "ran and failed". */
+    val lastBackupFailedAtEpochSeconds: Long? = null,
     /** §2.3.7: permanently disabled the moment the first real invoice is finalized. */
     val practiceDataDeletionPermanentlyDisabled: Boolean = false,
     /** §2.19: version of the legal texts this device's user has confirmed, and when. */

@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "database": {
     "version": 1,
-    "identityHash": "e4a571918e94753b5a1f4e99cc65fd5b",
+    "identityHash": "b8ab12aa5d2bc6e7b722b9eacc3a4ac7",
     "entities": [
       {
         "tableName": "customers",
@@ -492,7 +492,7 @@
       },
       {
         "tableName": "app_settings",
-        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `startPage` TEXT NOT NULL, `fontOption` TEXT NOT NULL, `deviceSeriesLetter` INTEGER NOT NULL, `backupDestinationUri` TEXT, `backupEncryptionEnabled` INTEGER NOT NULL, `lastSuccessfulBackupAtEpochSeconds` INTEGER, `practiceDataDeletionPermanentlyDisabled` INTEGER NOT NULL, `legalTextsConsentedVersion` INTEGER, `legalTextsConsentedAtEpochSeconds` INTEGER, PRIMARY KEY(`id`))",
+        "createSql": "CREATE TABLE IF NOT EXISTS `${TABLE_NAME}` (`id` INTEGER NOT NULL, `startPage` TEXT NOT NULL, `fontOption` TEXT NOT NULL, `deviceSeriesLetter` INTEGER NOT NULL, `backupDestinationUri` TEXT, `backupEncryptionEnabled` INTEGER NOT NULL, `lastSuccessfulBackupAtEpochSeconds` INTEGER, `lastBackupFailedAtEpochSeconds` INTEGER, `practiceDataDeletionPermanentlyDisabled` INTEGER NOT NULL, `legalTextsConsentedVersion` INTEGER, `legalTextsConsentedAtEpochSeconds` INTEGER, PRIMARY KEY(`id`))",
         "fields": [
           {
             "fieldPath": "id",
@@ -532,6 +532,11 @@
           {
             "fieldPath": "lastSuccessfulBackupAtEpochSeconds",
             "columnName": "lastSuccessfulBackupAtEpochSeconds",
+            "affinity": "INTEGER"
+          },
+          {
+            "fieldPath": "lastBackupFailedAtEpochSeconds",
+            "columnName": "lastBackupFailedAtEpochSeconds",
             "affinity": "INTEGER"
           },
           {
@@ -1975,7 +1980,7 @@
     ],
     "setupQueries": [
       "CREATE TABLE IF NOT EXISTS room_master_table (id INTEGER PRIMARY KEY,identity_hash TEXT)",
-      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'e4a571918e94753b5a1f4e99cc65fd5b')"
+      "INSERT OR REPLACE INTO room_master_table (id,identity_hash) VALUES(42, 'b8ab12aa5d2bc6e7b722b9eacc3a4ac7')"
     ]
   }
 }

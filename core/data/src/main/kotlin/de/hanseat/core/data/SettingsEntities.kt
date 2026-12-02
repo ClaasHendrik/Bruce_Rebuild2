@@ -63,6 +63,7 @@ data class AppSettingsEntity(
     val backupDestinationUri: String?,
     val backupEncryptionEnabled: Boolean,
     val lastSuccessfulBackupAtEpochSeconds: Long?,
+    val lastBackupFailedAtEpochSeconds: Long?,
     val practiceDataDeletionPermanentlyDisabled: Boolean,
     val legalTextsConsentedVersion: Int?,
     val legalTextsConsentedAtEpochSeconds: Long?,
@@ -70,13 +71,13 @@ data class AppSettingsEntity(
 
 fun AppSettingsEntity.toDomain() = AppSettings(
     id, startPage, fontOption, deviceSeriesLetter, backupDestinationUri, backupEncryptionEnabled,
-    lastSuccessfulBackupAtEpochSeconds, practiceDataDeletionPermanentlyDisabled,
+    lastSuccessfulBackupAtEpochSeconds, lastBackupFailedAtEpochSeconds, practiceDataDeletionPermanentlyDisabled,
     legalTextsConsentedVersion, legalTextsConsentedAtEpochSeconds,
 )
 
 fun AppSettings.toEntity() = AppSettingsEntity(
     id, startPage, fontOption, deviceSeriesLetter, backupDestinationUri, backupEncryptionEnabled,
-    lastSuccessfulBackupAtEpochSeconds, practiceDataDeletionPermanentlyDisabled,
+    lastSuccessfulBackupAtEpochSeconds, lastBackupFailedAtEpochSeconds, practiceDataDeletionPermanentlyDisabled,
     legalTextsConsentedVersion, legalTextsConsentedAtEpochSeconds,
 )
 
@@ -102,7 +103,7 @@ interface AppSettingsDao {
 
     // deviceSeriesLetter is a Char column, which Room stores as INTEGER (the Unicode code point);
     // 65 is 'A' — a text literal here would not get numeric-coerced by SQLite's INTEGER affinity.
-    @Query("INSERT OR IGNORE INTO app_settings (id, startPage, fontOption, deviceSeriesLetter, backupDestinationUri, backupEncryptionEnabled, lastSuccessfulBackupAtEpochSeconds, practiceDataDeletionPermanentlyDisabled, legalTextsConsentedVersion, legalTextsConsentedAtEpochSeconds) VALUES (1, 'HOME', 'STANDARD', 65, NULL, 1, NULL, 0, NULL, NULL)")
+    @Query("INSERT OR IGNORE INTO app_settings (id, startPage, fontOption, deviceSeriesLetter, backupDestinationUri, backupEncryptionEnabled, lastSuccessfulBackupAtEpochSeconds, lastBackupFailedAtEpochSeconds, practiceDataDeletionPermanentlyDisabled, legalTextsConsentedVersion, legalTextsConsentedAtEpochSeconds) VALUES (1, 'HOME', 'STANDARD', 65, NULL, 1, NULL, NULL, 0, NULL, NULL)")
     suspend fun ensureRowExists()
 
     @Query("SELECT * FROM app_settings WHERE id = 1")

@@ -119,6 +119,10 @@ interface OrderDao {
     @Query("SELECT * FROM orders ORDER BY orderDate DESC")
     fun observeAll(): Flow<List<OrderEntity>>
 
+    /** §2.8: one-shot read for the Home dashboard's snapshot report. */
+    @Query("SELECT * FROM orders")
+    suspend fun getAll(): List<OrderEntity>
+
     @Query("SELECT id FROM orders WHERE customerId = :customerId")
     suspend fun idsForCustomer(customerId: Long): List<Long>
 
