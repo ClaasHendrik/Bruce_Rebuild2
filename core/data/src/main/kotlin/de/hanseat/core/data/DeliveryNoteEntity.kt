@@ -76,6 +76,10 @@ interface DeliveryNoteDao {
 
     @Query("SELECT * FROM delivery_notes WHERE orderId = :orderId")
     suspend fun getForOrder(orderId: Long): List<DeliveryNoteEntity>
+
+    /** §2.3.7: cascades to the note's own line items; must run before the owning order is deleted. */
+    @Query("DELETE FROM delivery_notes WHERE orderId = :orderId")
+    suspend fun deleteAllForOrder(orderId: Long)
 }
 
 @Dao

@@ -98,5 +98,12 @@ interface CustomerDao {
     /** §4.5: used to suggest the next customer number (starting at 10001) when one is missing. */
     @Query("SELECT customerNumber FROM customers WHERE customerNumber IS NOT NULL")
     suspend fun allCustomerNumbers(): List<String>
+
+    /** §2.3.7: a one-shot full list for finding which customers match the practice-data name prefix. */
+    @Query("SELECT * FROM customers")
+    suspend fun getAll(): List<CustomerEntity>
+
+    @Query("DELETE FROM customers WHERE id = :customerId")
+    suspend fun deleteById(customerId: Long)
 }
 

@@ -122,6 +122,10 @@ interface OfferDao {
 
     @Query("SELECT number FROM offers WHERE number LIKE :yearSeriesPrefix || '%' AND number IS NOT NULL")
     suspend fun numbersForYearSeries(yearSeriesPrefix: String): List<String>
+
+    /** §2.3.7: cascades to the offer's own line items. */
+    @Query("DELETE FROM offers WHERE customerId = :customerId")
+    suspend fun deleteAllForCustomer(customerId: Long)
 }
 
 @Dao

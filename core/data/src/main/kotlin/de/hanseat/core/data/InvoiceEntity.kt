@@ -192,6 +192,10 @@ interface InvoiceDao {
     /** Every issued number for one calendar year's series prefix, to derive the next one (§4.1). */
     @Query("SELECT number FROM invoices WHERE number LIKE :yearSeriesPrefix || '%' AND number IS NOT NULL")
     suspend fun numbersForYearSeries(yearSeriesPrefix: String): List<String>
+
+    /** §2.3.7: cascades to line items/payments/reminders; the customer itself is deleted separately. */
+    @Query("DELETE FROM invoices WHERE customerId = :customerId")
+    suspend fun deleteAllForCustomer(customerId: Long)
 }
 
 @Dao

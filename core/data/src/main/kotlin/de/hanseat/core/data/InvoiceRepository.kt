@@ -12,6 +12,7 @@ import de.hanseat.core.model.InvoiceWithLineItems
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.SeriesNumbering
 import de.hanseat.core.model.computeInvoiceTotals
+import de.hanseat.core.model.isPracticeDataCustomerName
 import de.hanseat.core.model.toFrozenSnapshot
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -136,6 +137,13 @@ class InvoiceRepository(
             val lines = lineItemDao.getForInvoice(invoiceId).map { it.toDomain() }
             val totals = computeInvoiceTotals(lines, finalized.discountPercent)
             paymentDao.insert(PaymentEntity(invoiceId = invoiceId, amount = totals.gross, date = today, note = "Bar bei Lieferung"))
+        }
+
+        // §2.3.7: the moment a real (non-practice) invoice is finalized, bulk-deleting practice
+        // data is permanently disabled — a one-way lock, never re-enabled even if this invoice is
+        // later cancelled or the customer deleted.
+        if (!isPracticeDataCustomerName(customer.name) && !appSettings.practiceDataDeletionPermanentlyDisabled) {
+            appSettingsDao.update(appSettings.copy(practiceDataDeletionPermanentlyDisabled = true))
         }
 
         finalized.toDomain()

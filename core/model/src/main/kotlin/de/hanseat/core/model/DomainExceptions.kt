@@ -78,3 +78,7 @@ class InvalidPriceTableException(reason: String) : DomainException("Invalid pric
 
 /** §2.3.6: a retroactive entry must at least record what its original gross total was. */
 class InvalidRetroactiveInvoiceException(reason: String) : DomainException("Invalid retroactive entry: $reason")
+
+/** §2.3.7: permanently refused once the first real (non-practice) invoice has been finalized. */
+class PracticeDataDeletionLockedException :
+    DomainException("Practice data can no longer be bulk-deleted since a real invoice has been finalized on this device")

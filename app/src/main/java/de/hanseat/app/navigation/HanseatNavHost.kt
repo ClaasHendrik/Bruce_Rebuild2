@@ -25,6 +25,7 @@ import de.hanseat.app.offers.OfferEditScreen
 import de.hanseat.app.offers.OfferListScreen
 import de.hanseat.app.orders.OrderEditScreen
 import de.hanseat.app.orders.OrderListScreen
+import de.hanseat.app.practicedata.PracticeDataScreen
 import de.hanseat.app.received.ReceivedInvoiceListScreen
 
 object Routes {
@@ -47,6 +48,7 @@ object Routes {
     const val PRODUCT_EDIT = "product_edit/{productId}"
     const val PRICE_TABLES = "price_tables"
     const val PRICE_TABLE_EDIT = "price_table_edit/{priceTableId}"
+    const val PRACTICE_DATA = "practice_data"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
@@ -74,6 +76,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenReceivedInvoices = { navController.navigate(Routes.RECEIVED_INVOICES) },
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
+                onOpenPracticeData = { navController.navigate(Routes.PRACTICE_DATA) },
             )
         }
         composable(Routes.CUSTOMERS) {
@@ -194,6 +197,9 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
         composable(Routes.PRICE_TABLE_EDIT) { backStackEntry ->
             val priceTableId = backStackEntry.arguments?.getString("priceTableId")?.toLongOrNull() ?: 0L
             PriceTableEditScreen(priceTableId = priceTableId, onDone = { navController.popBackStack() })
+        }
+        composable(Routes.PRACTICE_DATA) {
+            PracticeDataScreen(onBack = { navController.popBackStack() })
         }
     }
 }

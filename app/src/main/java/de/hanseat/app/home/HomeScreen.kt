@@ -25,6 +25,7 @@ fun HomeScreen(
     onOpenOrders: () -> Unit,
     onOpenReceivedInvoices: () -> Unit,
     onOpenCatalog: () -> Unit,
+    onOpenPracticeData: () -> Unit,
 ) {
     Scaffold { innerPadding ->
         Column(
@@ -52,6 +53,9 @@ fun HomeScreen(
             }
             Button(onClick = onOpenCatalog) {
                 Text("Katalog")
+            }
+            Button(onClick = onOpenPracticeData) {
+                Text("Testdaten")
             }
         }
     }

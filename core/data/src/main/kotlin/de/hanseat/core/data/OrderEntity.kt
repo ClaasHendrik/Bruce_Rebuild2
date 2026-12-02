@@ -118,6 +118,13 @@ interface OrderDao {
 
     @Query("SELECT * FROM orders ORDER BY orderDate DESC")
     fun observeAll(): Flow<List<OrderEntity>>
+
+    @Query("SELECT id FROM orders WHERE customerId = :customerId")
+    suspend fun idsForCustomer(customerId: Long): List<Long>
+
+    /** §2.3.7: cascades to the order's own line items; its delivery notes must be deleted first (no cascade there). */
+    @Query("DELETE FROM orders WHERE customerId = :customerId")
+    suspend fun deleteAllForCustomer(customerId: Long)
 }
 
 @Dao

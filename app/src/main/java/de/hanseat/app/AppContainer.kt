@@ -11,6 +11,7 @@ import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.OfferRepository
 import de.hanseat.core.data.OrderRepository
 import de.hanseat.core.data.PaymentRepository
+import de.hanseat.core.data.PracticeDataRepository
 import de.hanseat.core.data.PriceTableRepository
 import de.hanseat.core.data.ProductRepository
 import de.hanseat.core.data.ReceivedInvoiceRepository
@@ -57,6 +58,13 @@ class AppContainer(context: Context) {
     val productRepository: ProductRepository by lazy { ProductRepository(database.productDao()) }
 
     val priceTableRepository: PriceTableRepository by lazy { PriceTableRepository(database.priceTableDao()) }
+
+    val practiceDataRepository: PracticeDataRepository by lazy {
+        PracticeDataRepository(
+            database, database.customerDao(), database.invoiceDao(), database.offerDao(),
+            database.orderDao(), database.deliveryNoteDao(), database.appSettingsDao(),
+        )
+    }
 
     val offerRepository: OfferRepository by lazy {
         OfferRepository(
