@@ -268,4 +268,58 @@ class InvoiceRepositoryTest {
             runBlocking { invoiceRepo.deleteRetroactive(finalized.id) }
         }
     }
+
+    @Test
+    fun `a Kleinbetragsrechnung with no customer at all finalizes successfully`() = runTest {
+        val cheapLine = sampleLine().copy(quantity = BigDecimal("1"), netUnitPrice = BigDecimal("50.00"))
+        val id = invoiceRepo.saveDraft(
+            Invoice(customerId = null, paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14, isKleinbetragsrechnung = true),
+            listOf(cheapLine),
+        )
+        val finalized = invoiceRepo.finalize(id, LocalDate.of(2027, 1, 1))
+
+        assertEquals(InvoiceStatus.FINALIZED, finalized.status)
+        assertNull(finalized.frozenCustomer)
+        assertNotEquals(null, finalized.number)
+    }
+
+    @Test
+    fun `a normal invoice with no customer is still refused`() = runTest {
+        val id = invoiceRepo.saveDraft(
+            Invoice(customerId = null, paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14),
+            listOf(sampleLine()),
+        )
+        assertThrows(InvoiceFinalizationException::class.java) {
+            runBlocking { invoiceRepo.finalize(id) }
+        }
+    }
+
+    @Test
+    fun `a Kleinbetragsrechnung exceeding 250 euros gross is refused`() = runTest {
+        // 2 x 200.00 net at 19% = 400.00 net, 476.00 gross — well over the 250€ cap.
+        val expensiveLine = sampleLine().copy(quantity = BigDecimal("2"), netUnitPrice = BigDecimal("200.00"))
+        val id = invoiceRepo.saveDraft(
+            Invoice(customerId = null, paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14, isKleinbetragsrechnung = true),
+            listOf(expensiveLine),
+        )
+        val ex = assertThrows(InvoiceFinalizationException::class.java) {
+            runBlocking { invoiceRepo.finalize(id) }
+        }
+        assertTrue(ex.missingFields.any { it.contains("250") })
+
+        val stillDraft = invoiceRepo.getWithLineItems(id)!!.invoice
+        assertEquals(InvoiceStatus.DRAFT, stillDraft.status)
+    }
+
+    @Test
+    fun `a Kleinbetragsrechnung at exactly 250 euros gross is allowed`() = runTest {
+        // 1 x 210.08 net at 19% = 210.08 net, 250.00 gross (half-up rounding of 210.0952).
+        val line = sampleLine().copy(quantity = BigDecimal("1"), netUnitPrice = BigDecimal("210.08"))
+        val id = invoiceRepo.saveDraft(
+            Invoice(customerId = null, paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14, isKleinbetragsrechnung = true),
+            listOf(line),
+        )
+        val finalized = invoiceRepo.finalize(id, LocalDate.of(2027, 1, 1))
+        assertEquals(InvoiceStatus.FINALIZED, finalized.status)
+    }
 }

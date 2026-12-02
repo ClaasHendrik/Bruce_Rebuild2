@@ -49,8 +49,11 @@ object InvoicePdfLayout {
         if (invoice.status != InvoiceStatus.FINALIZED) {
             throw IllegalStateException("Invoice ${invoice.id} is not finalized and cannot be rendered as a PDF")
         }
+        // T9 / § 33 UStDV: a Kleinbetragsrechnung may have no recipient at all.
+        if (!invoice.isKleinbetragsrechnung && invoice.frozenCustomer == null) {
+            throw IllegalStateException("Invoice ${invoice.id} has no frozen customer snapshot")
+        }
         val customer = invoice.frozenCustomer
-            ?: throw IllegalStateException("Invoice ${invoice.id} has no frozen customer snapshot")
         val business = invoice.frozenBusiness
             ?: throw IllegalStateException("Invoice ${invoice.id} has no frozen business snapshot")
 
@@ -172,7 +175,7 @@ object InvoicePdfLayout {
     private data class FieldLines(val field: TemplateField, val lines: List<String>)
 
     /** Every field here goes through the generic calibrated-position mechanism, in both modes. */
-    private fun fieldLines(invoice: Invoice, customer: FrozenCustomerSnapshot, business: FrozenBusinessSnapshot, totals: InvoiceTotals): List<FieldLines> {
+    private fun fieldLines(invoice: Invoice, customer: FrozenCustomerSnapshot?, business: FrozenBusinessSnapshot, totals: InvoiceTotals): List<FieldLines> {
         val dueDate = invoiceDueDate(invoice)
         val paymentTermsText = when (invoice.paymentTermsMode) {
             PaymentTermsMode.IMMEDIATE -> "Sofort fällig."
@@ -203,11 +206,11 @@ object InvoicePdfLayout {
                 TemplateField.SENDER_LINE,
                 listOf("${business.companyName} · ${business.street} ${business.houseNumber} · ${business.postalCode} ${business.city}"),
             ),
-            FieldLines(TemplateField.CUSTOMER_NAME, listOf(customer.name)),
-            FieldLines(TemplateField.CUSTOMER_NUMBER, listOf(customer.customerNumber.orEmpty())),
+            FieldLines(TemplateField.CUSTOMER_NAME, listOfNotNull(customer?.name)),
+            FieldLines(TemplateField.CUSTOMER_NUMBER, listOf(customer?.customerNumber.orEmpty())),
             FieldLines(
                 TemplateField.CUSTOMER_ADDRESS,
-                listOf(customer.name, "${customer.street} ${customer.houseNumber}", "${customer.postalCode} ${customer.city}"),
+                customer?.let { listOf(it.name, "${it.street} ${it.houseNumber}", "${it.postalCode} ${it.city}") } ?: emptyList(),
             ),
             FieldLines(
                 TemplateField.DELIVERY_ADDRESS,

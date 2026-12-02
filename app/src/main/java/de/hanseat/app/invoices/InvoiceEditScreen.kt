@@ -17,6 +17,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.Button
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExposedDropdownMenu
@@ -39,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
@@ -166,6 +168,17 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
             item { Text("Status: ${statusLabel(uiState.status)}", style = MaterialTheme.typography.labelLarge) }
 
             item {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Checkbox(
+                        checked = uiState.isKleinbetragsrechnung,
+                        onCheckedChange = viewModel::onIsKleinbetragsrechnungChange,
+                        enabled = editable,
+                    )
+                    Text("Kleinbetragsrechnung (≤ 250 € brutto, kein Empfänger nötig)")
+                }
+            }
+
+            item {
                 var expanded by remember { mutableStateOf(false) }
                 ExposedDropdownMenuBox(expanded = expanded, onExpandedChange = { if (editable) expanded = it }) {
                     OutlinedTextField(
@@ -173,7 +186,7 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                         onValueChange = {},
                         readOnly = true,
                         enabled = editable,
-                        label = { Text("Kunde") },
+                        label = { Text(if (uiState.isKleinbetragsrechnung) "Kunde (optional)" else "Kunde") },
                         trailingIcon = { ExposedDropdownMenuDefaults.TrailingIcon(expanded = expanded) },
                         modifier = Modifier.fillMaxWidth(),
                     )

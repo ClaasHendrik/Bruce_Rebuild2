@@ -78,6 +78,7 @@ data class InvoiceEditUiState(
     val dueInDays: String = "14",
     val discountPercent: String = "0",
     val internalNotes: String = "",
+    val isKleinbetragsrechnung: Boolean = false,
     val lineItems: List<InvoiceLineItemInput> = listOf(InvoiceLineItemInput()),
     val payments: List<Payment> = emptyList(),
     val paymentAmountInput: String = "",
@@ -163,6 +164,7 @@ class InvoiceEditViewModel(
                             dueInDays = loaded.invoice.dueInDays?.toString().orEmpty(),
                             discountPercent = loaded.invoice.discountPercent.toPlainString(),
                             internalNotes = loaded.invoice.internalNotes,
+                            isKleinbetragsrechnung = loaded.invoice.isKleinbetragsrechnung,
                             lineItems = loaded.lineItems.sortedBy { it.displayOrder }.map { it.toInput() }
                                 .ifEmpty { listOf(InvoiceLineItemInput()) },
                             payments = payments,
@@ -184,6 +186,7 @@ class InvoiceEditViewModel(
     fun onDueInDaysChange(value: String) = _uiState.update { it.copy(dueInDays = value) }
     fun onDiscountPercentChange(value: String) = _uiState.update { it.copy(discountPercent = value) }
     fun onNotesChange(value: String) = _uiState.update { it.copy(internalNotes = value) }
+    fun onIsKleinbetragsrechnungChange(value: Boolean) = _uiState.update { it.copy(isKleinbetragsrechnung = value) }
     fun onPaymentAmountInputChange(value: String) = _uiState.update { it.copy(paymentAmountInput = value) }
     fun onPaymentNoteInputChange(value: String) = _uiState.update { it.copy(paymentNoteInput = value) }
     fun onReminderFeeInputChange(value: String) = _uiState.update { it.copy(reminderFeeInput = value) }
@@ -205,20 +208,22 @@ class InvoiceEditViewModel(
     fun saveDraft() {
         viewModelScope.launch {
             val state = _uiState.value
-            val customerId = state.customerId
-            if (customerId == null) {
+            // T9 / § 33 UStDV: only a Kleinbetragsrechnung may be saved with no customer at all;
+            // the repository's finalize() checklist is the real gatekeeper either way.
+            if (state.customerId == null && !state.isKleinbetragsrechnung) {
                 _uiState.update { it.copy(errorMessage = "Bitte zuerst einen Kunden auswählen.") }
                 return@launch
             }
             val invoice = Invoice(
                 id = state.invoiceId,
-                customerId = customerId,
+                customerId = state.customerId,
                 status = InvoiceStatus.DRAFT,
                 invoiceDate = state.invoiceDate,
                 discountPercent = state.discountPercent.toBigDecimalOrZero(),
                 paymentTermsMode = state.paymentTermsMode,
                 dueInDays = if (state.paymentTermsMode == PaymentTermsMode.DUE_IN_DAYS) state.dueInDays.toIntOrNull() ?: 14 else null,
                 internalNotes = state.internalNotes,
+                isKleinbetragsrechnung = state.isKleinbetragsrechnung,
             )
             val lines = state.lineItems.mapIndexedNotNull { index, input -> input.toDomainOrNull(index) }
             try {

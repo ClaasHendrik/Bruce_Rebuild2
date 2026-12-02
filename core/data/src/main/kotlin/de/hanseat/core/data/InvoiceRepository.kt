@@ -9,6 +9,7 @@ import de.hanseat.core.model.InvoiceNotDraftException
 import de.hanseat.core.model.InvoiceNotFinalizedException
 import de.hanseat.core.model.InvoiceStatus
 import de.hanseat.core.model.InvoiceWithLineItems
+import de.hanseat.core.model.Kleinbetragsrechnung
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.SeriesNumbering
 import de.hanseat.core.model.computeInvoiceTotals
@@ -105,15 +106,25 @@ class InvoiceRepository(
             missing += "the business's tax number or VAT ID — enter at least one under Settings"
         }
         val customerEntity = entity.customerId?.let { customerDao.getById(it) }
-        if (customerEntity == null) {
-            missing += "a customer for this invoice"
-        } else if (customerEntity.street.isBlank() || customerEntity.postalCode.isBlank() || customerEntity.city.isBlank()) {
-            missing += "the customer's complete address"
+        // T9 / § 33 UStDV: a Kleinbetragsrechnung needs no recipient name/address at all.
+        if (!entity.isKleinbetragsrechnung) {
+            if (customerEntity == null) {
+                missing += "a customer for this invoice"
+            } else if (customerEntity.street.isBlank() || customerEntity.postalCode.isBlank() || customerEntity.city.isBlank()) {
+                missing += "the customer's complete address"
+            }
+        }
+
+        val lines = lineItemDao.getForInvoice(invoiceId).map { it.toDomain() }
+        val totals = computeInvoiceTotals(lines, entity.discountPercent)
+        if (entity.isKleinbetragsrechnung && !Kleinbetragsrechnung.isWithinLimit(totals.gross)) {
+            missing += "a Kleinbetragsrechnung cannot exceed ${Kleinbetragsrechnung.GROSS_LIMIT}€ gross " +
+                "(currently ${totals.gross}€) — uncheck it or reduce the amount"
         }
         if (missing.isNotEmpty()) throw InvoiceFinalizationException(missing)
 
-        var customer = customerEntity!!
-        if (customer.customerNumber.isNullOrBlank()) {
+        var customer = customerEntity
+        if (customer != null && customer.customerNumber.isNullOrBlank()) {
             val maxExisting = customerDao.allCustomerNumbers().mapNotNull { it.toIntOrNull() }.maxOrNull() ?: 10000
             customer = customer.copy(customerNumber = (maxExisting + 1).toString())
             customerDao.update(customer)
@@ -128,21 +139,21 @@ class InvoiceRepository(
             status = InvoiceStatus.FINALIZED,
             number = number,
             invoiceDate = today,
-            frozenCustomer = customer.toDomain().toFrozenSnapshot(),
+            frozenCustomer = customer?.toDomain()?.toFrozenSnapshot(),
             frozenBusiness = business!!.toDomain().toFrozenSnapshot(),
         )
         invoiceDao.update(finalized)
 
         if (finalized.paymentTermsMode == PaymentTermsMode.CASH_ON_DELIVERY) {
-            val lines = lineItemDao.getForInvoice(invoiceId).map { it.toDomain() }
-            val totals = computeInvoiceTotals(lines, finalized.discountPercent)
             paymentDao.insert(PaymentEntity(invoiceId = invoiceId, amount = totals.gross, date = today, note = "Bar bei Lieferung"))
         }
 
         // §2.3.7: the moment a real (non-practice) invoice is finalized, bulk-deleting practice
         // data is permanently disabled — a one-way lock, never re-enabled even if this invoice is
-        // later cancelled or the customer deleted.
-        if (!isPracticeDataCustomerName(customer.name) && !appSettings.practiceDataDeletionPermanentlyDisabled) {
+        // later cancelled or the customer deleted. No customer at all (a Kleinbetragsrechnung may
+        // have none) counts as real, same as elsewhere in this app.
+        val isPracticeInvoice = customer != null && isPracticeDataCustomerName(customer.name)
+        if (!isPracticeInvoice && !appSettings.practiceDataDeletionPermanentlyDisabled) {
             appSettingsDao.update(appSettings.copy(practiceDataDeletionPermanentlyDisabled = true))
         }
 
