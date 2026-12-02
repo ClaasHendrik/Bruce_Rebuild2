@@ -17,6 +17,7 @@ import de.hanseat.core.model.PaymentStatus
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.Reminder
 import de.hanseat.core.model.TaxRate
+import de.hanseat.core.model.XRechnungBuilder
 import de.hanseat.core.model.computeInvoiceTotals
 import de.hanseat.core.model.derivePaymentStatus
 import de.hanseat.core.model.invoiceDueDate
@@ -81,6 +82,8 @@ data class InvoiceEditUiState(
     val reminders: List<Reminder> = emptyList(),
     val reminderFeeInput: String = "0.00",
     val reminderDeadlineDaysInput: String = "14",
+    /** Set only right after [InvoiceEditViewModel.exportEInvoice], to trigger the share sheet once. */
+    val exportedEInvoiceXml: String? = null,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
@@ -276,6 +279,26 @@ class InvoiceEditViewModel(
             _uiState.update { it.copy(payments = payments) }
         }
     }
+
+    /**
+     * §2.13: re-fetches the authoritative stored invoice (never the UI's own form state) so the
+     * exported XML always reflects exactly what was finalized, and builds the XRechnung XML for
+     * the caller to hand to a share sheet.
+     */
+    fun exportEInvoice() {
+        viewModelScope.launch {
+            val loaded = invoiceRepository.getWithLineItems(_uiState.value.invoiceId) ?: return@launch
+            try {
+                val totals = computeInvoiceTotals(loaded.lineItems, loaded.invoice.discountPercent)
+                val xml = XRechnungBuilder.build(loaded.invoice, loaded.lineItems, totals)
+                _uiState.update { it.copy(exportedEInvoiceXml = xml, errorMessage = null) }
+            } catch (e: IllegalStateException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun eInvoiceExportHandled() = _uiState.update { it.copy(exportedEInvoiceXml = null) }
 
     fun createReminder() {
         viewModelScope.launch {

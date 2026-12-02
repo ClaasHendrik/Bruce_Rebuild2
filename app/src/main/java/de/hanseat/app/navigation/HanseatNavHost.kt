@@ -2,9 +2,11 @@ package de.hanseat.app.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.navigation.NavHostController
+import androidx.navigation.NavType
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
 import de.hanseat.app.customers.CustomerEditScreen
 import de.hanseat.app.customers.CustomerListScreen
 import de.hanseat.app.home.HomeScreen
@@ -14,6 +16,7 @@ import de.hanseat.app.offers.OfferEditScreen
 import de.hanseat.app.offers.OfferListScreen
 import de.hanseat.app.orders.OrderEditScreen
 import de.hanseat.app.orders.OrderListScreen
+import de.hanseat.app.received.ReceivedInvoiceListScreen
 
 object Routes {
     const val HOME = "home"
@@ -25,11 +28,18 @@ object Routes {
     const val OFFER_EDIT = "offer_edit/{offerId}"
     const val ORDERS = "orders"
     const val ORDER_EDIT = "order_edit/{orderId}"
+    const val RECEIVED_INVOICES = "received_invoices?importUri={importUri}"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
     fun offerEdit(offerId: Long) = "offer_edit/$offerId"
     fun orderEdit(orderId: Long) = "order_edit/$orderId"
+
+    /** [importUri] (if any) is percent-encoded so it survives as a single nav path segment. */
+    fun receivedInvoices(importUri: String? = null): String {
+        val encoded = importUri?.let { java.net.URLEncoder.encode(it, "UTF-8") }
+        return if (encoded != null) "received_invoices?importUri=$encoded" else "received_invoices"
+    }
 }
 
 @Composable
@@ -41,6 +51,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenInvoices = { navController.navigate(Routes.INVOICES) },
                 onOpenOffers = { navController.navigate(Routes.OFFERS) },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
+                onOpenReceivedInvoices = { navController.navigate(Routes.RECEIVED_INVOICES) },
             )
         }
         composable(Routes.CUSTOMERS) {
@@ -105,6 +116,14 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onDone = { navController.popBackStack() },
                 onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
             )
+        }
+        composable(
+            Routes.RECEIVED_INVOICES,
+            arguments = listOf(navArgument("importUri") { type = NavType.StringType; nullable = true; defaultValue = null }),
+        ) { backStackEntry ->
+            val importUriEncoded = backStackEntry.arguments?.getString("importUri")
+            val importUri = importUriEncoded?.let { java.net.URLDecoder.decode(it, "UTF-8") }
+            ReceivedInvoiceListScreen(importUri = importUri, onBack = { navController.popBackStack() })
         }
     }
 }

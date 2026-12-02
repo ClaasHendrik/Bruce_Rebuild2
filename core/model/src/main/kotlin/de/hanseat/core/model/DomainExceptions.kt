@@ -57,3 +57,6 @@ class InvoiceNotOverdueException(val invoiceId: Long) :
 /** §2.12: at most three dunning stages per invoice (Zahlungserinnerung, 1./2. Mahnung). */
 class ReminderLimitReachedException(val invoiceId: Long) :
     DomainException("Invoice $invoiceId already has all three dunning stages")
+
+/** §2.14: a received file isn't a recognizable UBL or CII e-invoice, or is missing a required field. */
+class EInvoiceParseException(reason: String) : DomainException("Could not read this e-invoice: $reason")

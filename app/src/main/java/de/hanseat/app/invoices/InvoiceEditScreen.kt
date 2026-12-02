@@ -1,5 +1,6 @@
 package de.hanseat.app.invoices
 
+import android.content.Intent
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -88,12 +90,24 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
         },
     )
     val uiState by viewModel.uiState.collectAsState()
+    val context = LocalContext.current
 
     LaunchedEffect(uiState.isSaved, uiState.isDeleted, uiState.isCancelled) {
         if (uiState.isSaved || uiState.isDeleted || uiState.isCancelled) onDone()
     }
     LaunchedEffect(uiState.duplicatedDraftId) {
         uiState.duplicatedDraftId?.let { onOpenInvoice(it) }
+    }
+    LaunchedEffect(uiState.exportedEInvoiceXml) {
+        uiState.exportedEInvoiceXml?.let { xml ->
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/xml"
+                putExtra(Intent.EXTRA_TEXT, xml)
+                putExtra(Intent.EXTRA_SUBJECT, "${uiState.number}.xml")
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "E-Rechnung senden"))
+            viewModel.eInvoiceExportHandled()
+        }
     }
 
     Scaffold(
@@ -329,6 +343,11 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                 item {
                     OutlinedButton(onClick = viewModel::cancel, modifier = Modifier.fillMaxWidth()) {
                         Text("Rechnung stornieren")
+                    }
+                }
+                item {
+                    OutlinedButton(onClick = viewModel::exportEInvoice, modifier = Modifier.fillMaxWidth()) {
+                        Text("E-Rechnung exportieren (XRechnung)")
                     }
                 }
 

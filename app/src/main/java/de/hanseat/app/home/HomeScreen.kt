@@ -18,7 +18,13 @@ import androidx.compose.ui.unit.dp
  * navigation graph a start destination to link features from as they're built.
  */
 @Composable
-fun HomeScreen(onOpenCustomers: () -> Unit, onOpenInvoices: () -> Unit, onOpenOffers: () -> Unit, onOpenOrders: () -> Unit) {
+fun HomeScreen(
+    onOpenCustomers: () -> Unit,
+    onOpenInvoices: () -> Unit,
+    onOpenOffers: () -> Unit,
+    onOpenOrders: () -> Unit,
+    onOpenReceivedInvoices: () -> Unit,
+) {
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
@@ -39,6 +45,9 @@ fun HomeScreen(onOpenCustomers: () -> Unit, onOpenInvoices: () -> Unit, onOpenOf
             }
             Button(onClick = onOpenOrders) {
                 Text("Aufträge")
+            }
+            Button(onClick = onOpenReceivedInvoices) {
+                Text("Empfangene E-Rechnungen")
             }
         }
     }
