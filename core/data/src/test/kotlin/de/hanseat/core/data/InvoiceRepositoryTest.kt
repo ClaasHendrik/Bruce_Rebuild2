@@ -3,6 +3,7 @@ package de.hanseat.core.data
 import androidx.room.Room
 import androidx.test.core.app.ApplicationProvider
 import de.hanseat.core.model.CustomerTaxStatus
+import de.hanseat.core.model.InvalidRetroactiveInvoiceException
 import de.hanseat.core.model.Invoice
 import de.hanseat.core.model.InvoiceFinalizationException
 import de.hanseat.core.model.InvoiceLineItem
@@ -18,6 +19,7 @@ import kotlinx.coroutines.test.runTest
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -208,5 +210,62 @@ class InvoiceRepositoryTest {
         val id2 = invoiceRepo.saveDraft(draftInvoice(), listOf(sampleLine()))
         val f2 = invoiceRepo.finalize(id2, LocalDate.of(2027, 1, 2))
         assertEquals("2027-001", f2.number)
+    }
+
+    @Test
+    fun `a retroactive entry is created directly as finalized with no number of our own`() = runTest {
+        val id = invoiceRepo.createRetroactive(
+            customerId = customerId, invoiceDate = LocalDate.of(2026, 6, 1), originalNumber = "RE-2026-0007",
+            grossTotal = BigDecimal("238.00"), attachmentPath = "scans/re-2026-0007.pdf",
+        )
+        val invoice = invoiceRepo.getWithLineItems(id)!!.invoice
+
+        assertEquals(InvoiceStatus.FINALIZED, invoice.status)
+        assertNull(invoice.number)
+        assertTrue(invoice.isRetroactiveImport)
+        assertEquals("RE-2026-0007", invoice.retroactiveOriginalNumber)
+        assertEquals(BigDecimal("238.00"), invoice.retroactiveGrossTotal)
+        assertEquals("scans/re-2026-0007.pdf", invoice.retroactiveAttachmentPath)
+    }
+
+    @Test
+    fun `two retroactive entries never collide on number even though both are null`() = runTest {
+        val first = invoiceRepo.createRetroactive(customerId, LocalDate.of(2026, 6, 1), "RE-1", BigDecimal("100.00"), null)
+        val second = invoiceRepo.createRetroactive(customerId, LocalDate.of(2026, 6, 2), "RE-2", BigDecimal("50.00"), null)
+        assertNotNull(invoiceRepo.getWithLineItems(first)!!.invoice)
+        assertNotNull(invoiceRepo.getWithLineItems(second)!!.invoice)
+    }
+
+    @Test
+    fun `a retroactive entry marked paid auto-records a full payment`() = runTest {
+        val id = invoiceRepo.createRetroactive(
+            customerId, LocalDate.of(2026, 6, 1), "RE-1", BigDecimal("238.00"), null, markAsPaid = true,
+        )
+        val payments = PaymentRepository(db.paymentDao()).getForInvoice(id)
+        assertEquals(1, payments.size)
+        assertEquals(BigDecimal("238.00"), payments[0].amount)
+    }
+
+    @Test
+    fun `creating a retroactive entry is refused with a blank original number or non-positive total`() = runTest {
+        assertThrows(InvalidRetroactiveInvoiceException::class.java) {
+            runBlocking { invoiceRepo.createRetroactive(customerId, LocalDate.of(2026, 6, 1), "", BigDecimal("100.00"), null) }
+        }
+        assertThrows(InvalidRetroactiveInvoiceException::class.java) {
+            runBlocking { invoiceRepo.createRetroactive(customerId, LocalDate.of(2026, 6, 1), "RE-1", BigDecimal.ZERO, null) }
+        }
+    }
+
+    @Test
+    fun `deleting a retroactive entry succeeds but deleting a real finalized invoice through that path is refused`() = runTest {
+        val retroactiveId = invoiceRepo.createRetroactive(customerId, LocalDate.of(2026, 6, 1), "RE-1", BigDecimal("100.00"), null)
+        invoiceRepo.deleteRetroactive(retroactiveId)
+        assertNull(invoiceRepo.getWithLineItems(retroactiveId))
+
+        val draftId = invoiceRepo.saveDraft(draftInvoice(), listOf(sampleLine()))
+        val finalized = invoiceRepo.finalize(draftId, LocalDate.of(2027, 1, 1))
+        assertThrows(IllegalArgumentException::class.java) {
+            runBlocking { invoiceRepo.deleteRetroactive(finalized.id) }
+        }
     }
 }

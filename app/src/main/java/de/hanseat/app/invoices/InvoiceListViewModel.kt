@@ -17,6 +17,8 @@ data class InvoiceListRow(
     val status: InvoiceStatus,
     val invoiceDate: LocalDate,
     val customerName: String,
+    val isRetroactiveImport: Boolean,
+    val retroactiveOriginalNumber: String?,
 )
 
 data class InvoiceListUiState(
@@ -43,6 +45,8 @@ class InvoiceListViewModel(
                 customerName = invoice.frozenCustomer?.name
                     ?: invoice.customerId?.let { customersById[it]?.name }
                     ?: "Kein Kunde",
+                isRetroactiveImport = invoice.isRetroactiveImport,
+                retroactiveOriginalNumber = invoice.retroactiveOriginalNumber,
             )
         }
         InvoiceListUiState(invoices = rows)

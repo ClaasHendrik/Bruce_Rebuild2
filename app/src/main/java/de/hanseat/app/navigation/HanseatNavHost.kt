@@ -20,6 +20,7 @@ import de.hanseat.app.customers.CustomerListScreen
 import de.hanseat.app.home.HomeScreen
 import de.hanseat.app.invoices.InvoiceEditScreen
 import de.hanseat.app.invoices.InvoiceListScreen
+import de.hanseat.app.invoices.RetroactiveInvoiceEditScreen
 import de.hanseat.app.offers.OfferEditScreen
 import de.hanseat.app.offers.OfferListScreen
 import de.hanseat.app.orders.OrderEditScreen
@@ -32,6 +33,7 @@ object Routes {
     const val CUSTOMER_EDIT = "customer_edit/{customerId}"
     const val INVOICES = "invoices"
     const val INVOICE_EDIT = "invoice_edit/{invoiceId}"
+    const val RETROACTIVE_INVOICE_EDIT = "retroactive_invoice_edit"
     const val OFFERS = "offers"
     const val OFFER_EDIT = "offer_edit/{offerId}"
     const val ORDERS = "orders"
@@ -92,8 +94,12 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             InvoiceListScreen(
                 onAddInvoice = { navController.navigate(Routes.invoiceEdit(0)) },
                 onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
+                onAddRetroactiveInvoice = { navController.navigate(Routes.RETROACTIVE_INVOICE_EDIT) },
                 onBack = { navController.popBackStack() },
             )
+        }
+        composable(Routes.RETROACTIVE_INVOICE_EDIT) {
+            RetroactiveInvoiceEditScreen(onDone = { navController.popBackStack() })
         }
         composable(Routes.INVOICE_EDIT) { backStackEntry ->
             val invoiceId = backStackEntry.arguments?.getString("invoiceId")?.toLongOrNull() ?: 0L

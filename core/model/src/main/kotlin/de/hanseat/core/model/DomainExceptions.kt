@@ -75,3 +75,6 @@ class AttributeCategoryInUseException(val reason: String) :
 
 /** §2.2 (v3): a price table's axes must be 1-3 categories, and each category belongs to at most one price table. */
 class InvalidPriceTableException(reason: String) : DomainException("Invalid price table: $reason")
+
+/** §2.3.6: a retroactive entry must at least record what its original gross total was. */
+class InvalidRetroactiveInvoiceException(reason: String) : DomainException("Invalid retroactive entry: $reason")

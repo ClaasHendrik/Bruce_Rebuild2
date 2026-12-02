@@ -5,6 +5,7 @@ import android.content.Intent
 import android.print.PrintManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -150,6 +151,12 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
         },
     ) { innerPadding ->
         if (uiState.isLoading) return@Scaffold
+
+        if (uiState.isRetroactiveImport) {
+            RetroactiveInvoiceDetail(uiState, innerPadding, viewModel)
+            return@Scaffold
+        }
+
         val editable = uiState.status == InvoiceStatus.DRAFT
 
         LazyColumn(
@@ -428,6 +435,70 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                         Text("Als neuen Entwurf duplizieren")
                     }
                 }
+            }
+        }
+    }
+}
+
+/** §2.3.6: a retroactive entry has no line items, number series, or editable lifecycle — just its recorded facts plus payments. */
+@Composable
+private fun RetroactiveInvoiceDetail(
+    uiState: InvoiceEditUiState,
+    innerPadding: PaddingValues,
+    viewModel: InvoiceEditViewModel,
+) {
+    LazyColumn(
+        modifier = Modifier.fillMaxSize().padding(innerPadding).padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        item { Text("Rückwirkend erfasste Rechnung", style = MaterialTheme.typography.labelLarge) }
+        item { Text("Ursprüngliche Nummer: ${uiState.retroactiveOriginalNumber.orEmpty()}") }
+        item { Text("Datum: ${uiState.invoiceDate}") }
+        item { Text("Kunde: ${uiState.selectedCustomerName.ifBlank { "Kein Kunde" }}") }
+        item { Text("Bruttobetrag: ${uiState.retroactiveGrossTotal} €", style = MaterialTheme.typography.titleMedium) }
+        uiState.retroactiveAttachmentPath?.let { path ->
+            item { Text("Anhang: $path", style = MaterialTheme.typography.bodySmall) }
+        }
+        if (uiState.internalNotes.isNotBlank()) {
+            item { Text("Notizen: ${uiState.internalNotes}") }
+        }
+
+        item { HorizontalDivider() }
+        item { Text("Zahlungen", style = MaterialTheme.typography.labelLarge) }
+        items(uiState.payments) { payment ->
+            Row(horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                Text("${payment.amount} € am ${payment.date}${payment.note?.let { " · $it" }.orEmpty()}")
+                IconButton(onClick = { viewModel.removePayment(payment) }) {
+                    Icon(Icons.Default.Close, contentDescription = "Zahlung entfernen")
+                }
+            }
+        }
+        item {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedTextField(
+                    value = uiState.paymentAmountInput,
+                    onValueChange = viewModel::onPaymentAmountInputChange,
+                    label = { Text("Betrag") },
+                    modifier = Modifier.weight(1f),
+                )
+                OutlinedTextField(
+                    value = uiState.paymentNoteInput,
+                    onValueChange = viewModel::onPaymentNoteInputChange,
+                    label = { Text("Notiz") },
+                    modifier = Modifier.weight(1f),
+                )
+            }
+        }
+        item {
+            Button(onClick = viewModel::recordPayment, modifier = Modifier.fillMaxWidth()) {
+                Text("Zahlung erfassen")
+            }
+        }
+
+        item { HorizontalDivider() }
+        item {
+            OutlinedButton(onClick = viewModel::deleteRetroactiveInvoice, modifier = Modifier.fillMaxWidth()) {
+                Text("Löschen")
             }
         }
     }

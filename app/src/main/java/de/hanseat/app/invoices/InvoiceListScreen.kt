@@ -16,6 +16,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
@@ -41,6 +42,7 @@ private fun statusLabel(status: InvoiceStatus): String = when (status) {
 fun InvoiceListScreen(
     onAddInvoice: () -> Unit,
     onOpenInvoice: (Long) -> Unit,
+    onAddRetroactiveInvoice: () -> Unit,
     onBack: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -60,6 +62,11 @@ fun InvoiceListScreen(
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
                     }
                 },
+                actions = {
+                    TextButton(onClick = onAddRetroactiveInvoice) {
+                        Text("Rückwirkend")
+                    }
+                },
             )
         },
         floatingActionButton = {
@@ -70,9 +77,11 @@ fun InvoiceListScreen(
     ) { innerPadding ->
         LazyColumn(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
             items(uiState.invoices, key = { it.id }) { row ->
+                val headline = row.number ?: row.retroactiveOriginalNumber ?: "Entwurf"
+                val statusText = if (row.isRetroactiveImport) "Rückwirkend erfasst" else statusLabel(row.status)
                 ListItem(
-                    headlineContent = { Text(row.number ?: "Entwurf") },
-                    supportingContent = { Text("${row.customerName} · ${statusLabel(row.status)} · ${row.invoiceDate.format(dateFormatter)}") },
+                    headlineContent = { Text(headline) },
+                    supportingContent = { Text("${row.customerName} · $statusText · ${row.invoiceDate.format(dateFormatter)}") },
                     modifier = Modifier.fillMaxWidth().clickable { onOpenInvoice(row.id) },
                 )
             }

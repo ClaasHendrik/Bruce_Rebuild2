@@ -1,6 +1,7 @@
 package de.hanseat.core.data
 
 import androidx.room.withTransaction
+import de.hanseat.core.model.InvalidRetroactiveInvoiceException
 import de.hanseat.core.model.Invoice
 import de.hanseat.core.model.InvoiceFinalizationException
 import de.hanseat.core.model.InvoiceLineItem
@@ -12,6 +13,7 @@ import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.SeriesNumbering
 import de.hanseat.core.model.computeInvoiceTotals
 import de.hanseat.core.model.toFrozenSnapshot
+import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
@@ -192,5 +194,62 @@ class InvoiceRepository(
         val newId = invoiceDao.insert(draft)
         lineItemDao.insertAll(sourceLines.map { it.copy(id = 0, invoiceId = newId) })
         newId
+    }
+
+    /**
+     * §2.3.6: records a pre-app invoice directly as a finalized historical entry — no draft
+     * stage, no series number of our own ([originalNumber] is the real-world reference instead),
+     * and no frozen snapshots, since there's no live customer/business state from back then left
+     * to freeze. [markAsPaid] auto-records a single full payment dated [invoiceDate], for the
+     * common case of logging an invoice that was already settled.
+     */
+    suspend fun createRetroactive(
+        customerId: Long?,
+        invoiceDate: LocalDate,
+        originalNumber: String,
+        grossTotal: BigDecimal,
+        attachmentPath: String?,
+        internalNotes: String = "",
+        markAsPaid: Boolean = false,
+    ): Long = db.withTransaction {
+        if (originalNumber.isBlank()) throw InvalidRetroactiveInvoiceException("the original invoice number is required")
+        if (grossTotal <= BigDecimal.ZERO) throw InvalidRetroactiveInvoiceException("the gross total must be greater than zero")
+
+        val entity = InvoiceEntity(
+            customerId = customerId,
+            templateId = null,
+            status = InvoiceStatus.FINALIZED,
+            number = null,
+            invoiceDate = invoiceDate,
+            dateOfSupply = invoiceDate,
+            discountPercent = BigDecimal.ZERO,
+            deliveryAddress = null,
+            paymentTermsMode = PaymentTermsMode.IMMEDIATE,
+            dueInDays = null,
+            installmentPlan = null,
+            internalNotes = internalNotes,
+            isKleinbetragsrechnung = false,
+            frozenCustomer = null,
+            frozenBusiness = null,
+            cancelsInvoiceId = null,
+            isRetroactiveImport = true,
+            retroactiveOriginalNumber = originalNumber,
+            retroactiveGrossTotal = grossTotal,
+            retroactiveAttachmentPath = attachmentPath,
+            sourceOrderId = null,
+            sourceOfferId = null,
+        )
+        val id = invoiceDao.insert(entity)
+        if (markAsPaid) {
+            paymentDao.insert(PaymentEntity(invoiceId = id, amount = grossTotal, date = invoiceDate, note = "Rückwirkend erfasst"))
+        }
+        id
+    }
+
+    /** Only ever removes a retroactive entry — never a real finalized invoice, even if the caller passes its id by mistake. */
+    suspend fun deleteRetroactive(invoiceId: Long) {
+        val existing = invoiceDao.getById(invoiceId) ?: return
+        if (!existing.isRetroactiveImport) throw IllegalArgumentException("Invoice $invoiceId is not a retroactive entry")
+        invoiceDao.delete(existing)
     }
 }

@@ -91,6 +91,10 @@ data class InvoiceEditUiState(
     val exportedPdfForSharing: ByteArray? = null,
     /** Set only right after [InvoiceEditViewModel.exportPdfForPrinting], to trigger the print dialog once. */
     val exportedPdfForPrinting: ByteArray? = null,
+    val isRetroactiveImport: Boolean = false,
+    val retroactiveOriginalNumber: String? = null,
+    val retroactiveGrossTotal: BigDecimal? = null,
+    val retroactiveAttachmentPath: String? = null,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
@@ -163,6 +167,10 @@ class InvoiceEditViewModel(
                                 .ifEmpty { listOf(InvoiceLineItemInput()) },
                             payments = payments,
                             reminders = reminders,
+                            isRetroactiveImport = loaded.invoice.isRetroactiveImport,
+                            retroactiveOriginalNumber = loaded.invoice.retroactiveOriginalNumber,
+                            retroactiveGrossTotal = loaded.invoice.retroactiveGrossTotal,
+                            retroactiveAttachmentPath = loaded.invoice.retroactiveAttachmentPath,
                             isLoading = false,
                         )
                     }
@@ -285,6 +293,13 @@ class InvoiceEditViewModel(
             paymentRepository.remove(payment)
             val payments = paymentRepository.getForInvoice(_uiState.value.invoiceId)
             _uiState.update { it.copy(payments = payments) }
+        }
+    }
+
+    fun deleteRetroactiveInvoice() {
+        viewModelScope.launch {
+            invoiceRepository.deleteRetroactive(_uiState.value.invoiceId)
+            _uiState.update { it.copy(isDeleted = true) }
         }
     }
 
