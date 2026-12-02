@@ -48,7 +48,7 @@ fun ReceivedInvoiceListScreen(importUri: String? = null, onBack: () -> Unit) {
     val context = LocalContext.current
     val viewModel: ReceivedInvoiceListViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { ReceivedInvoiceListViewModel(container.receivedInvoiceRepository) }
+            initializer { ReceivedInvoiceListViewModel(container.receivedInvoiceRepository, container.exportLogWriter) }
         },
     )
     val uiState by viewModel.uiState.collectAsState()

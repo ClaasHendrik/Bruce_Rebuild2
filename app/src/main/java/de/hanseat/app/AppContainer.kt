@@ -7,6 +7,7 @@ import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.DeliveryNoteRepository
 import de.hanseat.core.data.HomeRepository
+import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.KleinunternehmerStatusRepository
@@ -33,6 +34,8 @@ class AppContainer(context: Context) {
         HanseatDatabase::class.java,
         HanseatDatabase.DATABASE_NAME,
     ).build()
+
+    val exportLogWriter: ExportLogWriter by lazy { ExportLogWriter(context.applicationContext) }
 
     val customerRepository: CustomerRepository by lazy { CustomerRepository(database.customerDao()) }
 

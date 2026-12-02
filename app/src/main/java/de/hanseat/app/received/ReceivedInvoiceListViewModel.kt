@@ -4,6 +4,7 @@ import android.content.Context
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.ReceivedInvoiceRepository
 import de.hanseat.core.model.DomainException
 import de.hanseat.core.model.ReceivedInvoice
@@ -26,7 +27,10 @@ data class ReceivedInvoiceListUiState(
  * app's private storage (the original file is the source of truth, per [ReceivedInvoice]'s own
  * doc comment) and persists the parsed list row.
  */
-class ReceivedInvoiceListViewModel(private val repository: ReceivedInvoiceRepository) : ViewModel() {
+class ReceivedInvoiceListViewModel(
+    private val repository: ReceivedInvoiceRepository,
+    private val exportLogWriter: ExportLogWriter,
+) : ViewModel() {
 
     private val errorMessage = MutableStateFlow<String?>(null)
 
@@ -43,6 +47,7 @@ class ReceivedInvoiceListViewModel(private val repository: ReceivedInvoiceReposi
                 val dir = File(context.filesDir, "e_invoices").apply { mkdirs() }
                 File(dir, fileName).writeBytes(bytes)
                 repository.import(bytes, fileName)
+                exportLogWriter.append(action = "received_invoice_added", detail = fileName, fileBytes = bytes)
                 errorMessage.value = null
             } catch (e: DomainException) {
                 errorMessage.value = e.message
@@ -57,6 +62,12 @@ class ReceivedInvoiceListViewModel(private val repository: ReceivedInvoiceReposi
     }
 
     fun delete(receivedInvoice: ReceivedInvoice) {
-        viewModelScope.launch { repository.delete(receivedInvoice) }
+        viewModelScope.launch {
+            repository.delete(receivedInvoice)
+            exportLogWriter.append(
+                action = "received_invoice_deleted",
+                detail = "${receivedInvoice.sellerName} · ${receivedInvoice.number}",
+            )
+        }
     }
 }

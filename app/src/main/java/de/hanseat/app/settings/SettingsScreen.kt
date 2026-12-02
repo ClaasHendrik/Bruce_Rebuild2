@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,7 +48,7 @@ private fun startPageLabel(page: StartPage): String = when (page) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenExportLog: () -> Unit) {
     val container = LocalAppContainer.current
     val viewModel: SettingsViewModel = viewModel(
         factory = viewModelFactory { initializer { SettingsViewModel(container.settingsRepository) } },
@@ -244,6 +245,11 @@ fun SettingsScreen(onBack: () -> Unit) {
             item {
                 Button(onClick = viewModel::save, modifier = Modifier.fillMaxWidth()) {
                     Text("Speichern")
+                }
+            }
+            item {
+                TextButton(onClick = onOpenExportLog) {
+                    Text("Export-Protokoll (für Notfälle)", style = MaterialTheme.typography.labelSmall)
                 }
             }
         }

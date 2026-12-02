@@ -31,7 +31,9 @@ import de.hanseat.app.LocalAppContainer
 fun PracticeDataScreen(onBack: () -> Unit) {
     val container = LocalAppContainer.current
     val viewModel: PracticeDataViewModel = viewModel(
-        factory = viewModelFactory { initializer { PracticeDataViewModel(container.practiceDataRepository) } },
+        factory = viewModelFactory {
+            initializer { PracticeDataViewModel(container.practiceDataRepository, container.exportLogWriter) }
+        },
     )
     val uiState by viewModel.uiState.collectAsState()
 

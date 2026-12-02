@@ -113,6 +113,10 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                 putExtra(Intent.EXTRA_SUBJECT, "${uiState.number}.xml")
             }
             context.startActivity(Intent.createChooser(sendIntent, "E-Rechnung senden"))
+            container.exportLogWriter.append(
+                action = "e_invoice_export", detail = "Rechnung ${uiState.number}",
+                fileBytes = xml.toByteArray(Charsets.UTF_8),
+            )
             viewModel.eInvoiceExportHandled()
         }
     }
@@ -125,6 +129,7 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(sendIntent, "Rechnung senden"))
+            container.exportLogWriter.append(action = "pdf_share", detail = "Rechnung ${uiState.number}", fileBytes = bytes)
             viewModel.pdfShareHandled()
         }
     }
@@ -136,6 +141,7 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                 PdfPrintDocumentAdapter(bytes, uiState.number ?: "Rechnung"),
                 null,
             )
+            container.exportLogWriter.append(action = "pdf_print", detail = "Rechnung ${uiState.number}", fileBytes = bytes)
             viewModel.pdfPrintHandled()
         }
     }

@@ -2,6 +2,7 @@ package de.hanseat.app.practicedata
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.PracticeDataRepository
 import de.hanseat.core.model.DomainException
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -19,7 +20,10 @@ data class PracticeDataUiState(
 )
 
 /** §2.3.7: shows whether bulk-deleting practice data is still available, and performs it once. */
-class PracticeDataViewModel(private val repository: PracticeDataRepository) : ViewModel() {
+class PracticeDataViewModel(
+    private val repository: PracticeDataRepository,
+    private val exportLogWriter: ExportLogWriter,
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PracticeDataUiState())
     val uiState: StateFlow<PracticeDataUiState> = _uiState.asStateFlow()
@@ -40,6 +44,7 @@ class PracticeDataViewModel(private val repository: PracticeDataRepository) : Vi
         viewModelScope.launch {
             try {
                 val removed = repository.wipeAllPracticeData()
+                exportLogWriter.append(action = "practice_data_deleted", detail = "$removed Kunden")
                 _uiState.update { it.copy(deletedCount = removed, errorMessage = null) }
                 refresh()
             } catch (e: DomainException) {

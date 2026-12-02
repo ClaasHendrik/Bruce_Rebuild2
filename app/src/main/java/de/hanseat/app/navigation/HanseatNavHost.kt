@@ -17,6 +17,7 @@ import de.hanseat.app.catalog.ProductListScreen
 import de.hanseat.app.catalog.UnitsScreen
 import de.hanseat.app.customers.CustomerEditScreen
 import de.hanseat.app.customers.CustomerListScreen
+import de.hanseat.app.exportlog.ExportLogScreen
 import de.hanseat.app.home.HomeScreen
 import de.hanseat.app.invoices.InvoiceEditScreen
 import de.hanseat.app.invoices.InvoiceListScreen
@@ -53,6 +54,7 @@ object Routes {
     const val PRACTICE_DATA = "practice_data"
     const val SETTINGS = "settings"
     const val KLEINUNTERNEHMER_STATUS = "kleinunternehmer_status"
+    const val EXPORT_LOG = "export_log"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
@@ -215,10 +217,16 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             PracticeDataScreen(onBack = { navController.popBackStack() })
         }
         composable(Routes.SETTINGS) {
-            SettingsScreen(onBack = { navController.popBackStack() })
+            SettingsScreen(
+                onBack = { navController.popBackStack() },
+                onOpenExportLog = { navController.navigate(Routes.EXPORT_LOG) },
+            )
         }
         composable(Routes.KLEINUNTERNEHMER_STATUS) {
             KleinunternehmerStatusScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.EXPORT_LOG) {
+            ExportLogScreen(onBack = { navController.popBackStack() })
         }
     }
 }
