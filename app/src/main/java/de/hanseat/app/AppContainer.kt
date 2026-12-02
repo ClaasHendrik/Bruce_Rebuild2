@@ -16,6 +16,7 @@ import de.hanseat.core.data.PriceTableRepository
 import de.hanseat.core.data.ProductRepository
 import de.hanseat.core.data.ReceivedInvoiceRepository
 import de.hanseat.core.data.ReminderRepository
+import de.hanseat.core.data.SettingsRepository
 import de.hanseat.core.data.UnitRepository
 import kotlinx.coroutines.runBlocking
 
@@ -58,6 +59,8 @@ class AppContainer(context: Context) {
     val productRepository: ProductRepository by lazy { ProductRepository(database.productDao()) }
 
     val priceTableRepository: PriceTableRepository by lazy { PriceTableRepository(database.priceTableDao()) }
+
+    val settingsRepository: SettingsRepository by lazy { SettingsRepository(database.businessProfileDao(), database.appSettingsDao()) }
 
     val practiceDataRepository: PracticeDataRepository by lazy {
         PracticeDataRepository(

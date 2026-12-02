@@ -22,6 +22,9 @@ class InvalidVatIdException(val vatId: String) :
 class DuplicateCustomerNumberException(val customerNumber: String) :
     DomainException("Customer number \"$customerNumber\" is already in use")
 
+/** §4.8 / §2.6: hard-block — an IBAN that fails its ISO 7064 mod-97-10 checksum. */
+class InvalidIbanException(val iban: String) : DomainException("IBAN \"$iban\" is not a valid IBAN")
+
 /**
  * §2.3.1 / §4.2: a finalized invoice is immutable. This must be enforced at the moment of any
  * write against the freshly-read, authoritative record — not just by the UI not offering the
