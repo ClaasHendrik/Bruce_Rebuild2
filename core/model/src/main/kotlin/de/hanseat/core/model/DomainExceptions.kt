@@ -37,3 +37,15 @@ class InvoiceFinalizationException(val missingFields: List<String>) :
 /** §2.3.5: only a finalized invoice can be cancelled (Storno). */
 class InvoiceNotFinalizedException(val invoiceId: Long) :
     DomainException("Invoice $invoiceId is not finalized and cannot be cancelled")
+
+/** §2.10: a finished/accepted/rejected offer's content is frozen, mirroring an invoice's immutability. */
+class OfferNotDraftException(val offerId: Long) :
+    DomainException("Offer $offerId is no longer a draft and cannot be changed or deleted")
+
+/** §2.10: only a finished offer can be accepted or rejected, and that decision is terminal. */
+class OfferNotDecidableException(val offerId: Long) :
+    DomainException("Offer $offerId must be finished, and not already accepted or rejected, for this action")
+
+/** §2.10: only an accepted offer may be converted into an invoice. */
+class OfferNotAcceptedException(val offerId: Long) :
+    DomainException("Offer $offerId has not been accepted and cannot be converted to an invoice")

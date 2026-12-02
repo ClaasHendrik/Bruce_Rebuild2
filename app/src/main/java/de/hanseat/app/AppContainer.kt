@@ -5,6 +5,7 @@ import androidx.room.Room
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.InvoiceRepository
+import de.hanseat.core.data.OfferRepository
 import de.hanseat.core.data.PaymentRepository
 import kotlinx.coroutines.runBlocking
 
@@ -29,6 +30,13 @@ class AppContainer(context: Context) {
     }
 
     val paymentRepository: PaymentRepository by lazy { PaymentRepository(database.paymentDao()) }
+
+    val offerRepository: OfferRepository by lazy {
+        OfferRepository(
+            database, database.offerDao(), database.offerLineItemDao(), database.businessProfileDao(),
+            database.appSettingsDao(), database.invoiceDao(), database.invoiceLineItemDao(),
+        )
+    }
 
     init {
         // The business-profile and app-settings tables are always exactly one row (§2.6); the

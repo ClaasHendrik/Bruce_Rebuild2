@@ -10,6 +10,8 @@ import de.hanseat.app.customers.CustomerListScreen
 import de.hanseat.app.home.HomeScreen
 import de.hanseat.app.invoices.InvoiceEditScreen
 import de.hanseat.app.invoices.InvoiceListScreen
+import de.hanseat.app.offers.OfferEditScreen
+import de.hanseat.app.offers.OfferListScreen
 
 object Routes {
     const val HOME = "home"
@@ -17,9 +19,12 @@ object Routes {
     const val CUSTOMER_EDIT = "customer_edit/{customerId}"
     const val INVOICES = "invoices"
     const val INVOICE_EDIT = "invoice_edit/{invoiceId}"
+    const val OFFERS = "offers"
+    const val OFFER_EDIT = "offer_edit/{offerId}"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
+    fun offerEdit(offerId: Long) = "offer_edit/$offerId"
 }
 
 @Composable
@@ -29,6 +34,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             HomeScreen(
                 onOpenCustomers = { navController.navigate(Routes.CUSTOMERS) },
                 onOpenInvoices = { navController.navigate(Routes.INVOICES) },
+                onOpenOffers = { navController.navigate(Routes.OFFERS) },
             )
         }
         composable(Routes.CUSTOMERS) {
@@ -62,6 +68,21 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                         popUpTo(Routes.INVOICE_EDIT) { inclusive = true }
                     }
                 },
+            )
+        }
+        composable(Routes.OFFERS) {
+            OfferListScreen(
+                onAddOffer = { navController.navigate(Routes.offerEdit(0)) },
+                onOpenOffer = { id -> navController.navigate(Routes.offerEdit(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.OFFER_EDIT) { backStackEntry ->
+            val offerId = backStackEntry.arguments?.getString("offerId")?.toLongOrNull() ?: 0L
+            OfferEditScreen(
+                offerId = offerId,
+                onDone = { navController.popBackStack() },
+                onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
             )
         }
     }
