@@ -1,15 +1,19 @@
 package de.hanseat.core.model
 
+import de.hanseat.core.common.LocalDateSerializer
 import java.math.BigDecimal
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
 
 /** §2.3.2 (v3): equal-instalment plan for `DUE_IN_DAYS`-mode invoices. */
+@Serializable
 enum class InstallmentFrequency { WEEKLY, EVERY_14_DAYS, MONTHLY }
 
+@Serializable
 data class InstallmentPlan(
     val frequency: InstallmentFrequency,
     val count: Int,
-    val startDate: LocalDate,
+    @Serializable(with = LocalDateSerializer::class) val startDate: LocalDate,
 )
 
 /** §2.3.3 / §4.2: the customer data frozen onto an invoice at the moment it is finalized. */

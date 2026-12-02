@@ -31,6 +31,13 @@ kotlin {
     }
 }
 
+// Exports Room's per-version schema JSON so MigrationTestHelper can exercise every historical
+// version-to-version migration path once a second schema version exists (§6 non-functional
+// requirement: "data durability over time").
+ksp {
+    arg("room.schemaLocation", "$projectDir/schemas")
+}
+
 dependencies {
     implementation(project(":core:common"))
     implementation(project(":core:model"))
@@ -40,8 +47,14 @@ dependencies {
     implementation(libs.room.ktx)
     ksp(libs.room.compiler)
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
-    // Robolectric is added when the first DAO/Room test needs it (task: core data model).
+    testImplementation(libs.robolectric) {
+        // Room/SQLite DAO tests need no native graphics shadow support; this transitive jar is
+        // large and, on this network, hits Sonatype's per-IP-per-file download limit.
+        exclude(group = "org.robolectric", module = "nativeruntime-dist-compat")
+    }
+    testImplementation(libs.androidx.test.ext.junit)
     testImplementation(libs.kotlinx.coroutines.test)
 }
