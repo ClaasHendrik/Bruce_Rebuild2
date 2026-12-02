@@ -60,3 +60,18 @@ class ReminderLimitReachedException(val invoiceId: Long) :
 
 /** §2.14: a received file isn't a recognizable UBL or CII e-invoice, or is missing a required field. */
 class EInvoiceParseException(reason: String) : DomainException("Could not read this e-invoice: $reason")
+
+/** §2.2: refused because at least one product still uses this unit. */
+class UnitInUseException(val productCount: Int) :
+    DomainException("Unit still used by $productCount product(s) and cannot be deleted")
+
+/** §2.2: refused because at least one product still references this option (by its internal id, never its label). */
+class AttributeOptionInUseException(val productCount: Int) :
+    DomainException("Option still used by $productCount product(s) and cannot be deleted")
+
+/** §2.2: refused because at least one of this category's options is still referenced by a product, or it's part of a price table. */
+class AttributeCategoryInUseException(val reason: String) :
+    DomainException("Category cannot be deleted: $reason")
+
+/** §2.2 (v3): a price table's axes must be 1-3 categories, and each category belongs to at most one price table. */
+class InvalidPriceTableException(reason: String) : DomainException("Invalid price table: $reason")

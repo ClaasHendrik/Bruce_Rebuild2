@@ -148,6 +148,9 @@ interface AttributeOptionDao {
     @Query("SELECT * FROM attribute_options WHERE categoryId = :categoryId ORDER BY displayOrder ASC")
     fun observeByCategory(categoryId: Long): Flow<List<AttributeOptionEntity>>
 
+    @Query("SELECT * FROM attribute_options WHERE categoryId = :categoryId ORDER BY displayOrder ASC")
+    suspend fun getByCategory(categoryId: Long): List<AttributeOptionEntity>
+
     /** Usage count across products whose `attributeValues` JSON mentions this option id (§2.2). */
     @Query("SELECT COUNT(*) FROM products WHERE attributeValues LIKE '%' || :optionIdFragment || '%'")
     suspend fun countProductsReferencingOptionIdFragment(optionIdFragment: String): Int
@@ -166,6 +169,9 @@ interface PriceTableDao {
 
     @Query("SELECT * FROM price_tables ORDER BY name ASC")
     fun observeAll(): Flow<List<PriceTableEntity>>
+
+    @Query("SELECT * FROM price_tables")
+    suspend fun getAll(): List<PriceTableEntity>
 }
 
 @Dao

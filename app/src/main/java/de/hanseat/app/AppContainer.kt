@@ -2,6 +2,7 @@ package de.hanseat.app
 
 import android.content.Context
 import androidx.room.Room
+import de.hanseat.core.data.AttributeCategoryRepository
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.DeliveryNoteRepository
@@ -10,8 +11,11 @@ import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.OfferRepository
 import de.hanseat.core.data.OrderRepository
 import de.hanseat.core.data.PaymentRepository
+import de.hanseat.core.data.PriceTableRepository
+import de.hanseat.core.data.ProductRepository
 import de.hanseat.core.data.ReceivedInvoiceRepository
 import de.hanseat.core.data.ReminderRepository
+import de.hanseat.core.data.UnitRepository
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -43,6 +47,16 @@ class AppContainer(context: Context) {
     val receivedInvoiceRepository: ReceivedInvoiceRepository by lazy { ReceivedInvoiceRepository(database.receivedInvoiceDao()) }
 
     val invoiceTemplateRepository: InvoiceTemplateRepository by lazy { InvoiceTemplateRepository(database.invoiceTemplateDao()) }
+
+    val unitRepository: UnitRepository by lazy { UnitRepository(database.unitDao()) }
+
+    val attributeCategoryRepository: AttributeCategoryRepository by lazy {
+        AttributeCategoryRepository(database.attributeCategoryDao(), database.attributeOptionDao(), database.priceTableDao())
+    }
+
+    val productRepository: ProductRepository by lazy { ProductRepository(database.productDao()) }
+
+    val priceTableRepository: PriceTableRepository by lazy { PriceTableRepository(database.priceTableDao()) }
 
     val offerRepository: OfferRepository by lazy {
         OfferRepository(

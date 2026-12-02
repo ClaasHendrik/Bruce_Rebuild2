@@ -7,6 +7,14 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import de.hanseat.app.catalog.AttributeCategoriesScreen
+import de.hanseat.app.catalog.AttributeOptionsScreen
+import de.hanseat.app.catalog.CatalogHomeScreen
+import de.hanseat.app.catalog.PriceTableEditScreen
+import de.hanseat.app.catalog.PriceTableListScreen
+import de.hanseat.app.catalog.ProductEditScreen
+import de.hanseat.app.catalog.ProductListScreen
+import de.hanseat.app.catalog.UnitsScreen
 import de.hanseat.app.customers.CustomerEditScreen
 import de.hanseat.app.customers.CustomerListScreen
 import de.hanseat.app.home.HomeScreen
@@ -29,11 +37,22 @@ object Routes {
     const val ORDERS = "orders"
     const val ORDER_EDIT = "order_edit/{orderId}"
     const val RECEIVED_INVOICES = "received_invoices?importUri={importUri}"
+    const val CATALOG = "catalog"
+    const val UNITS = "units"
+    const val ATTRIBUTE_CATEGORIES = "attribute_categories"
+    const val ATTRIBUTE_OPTIONS = "attribute_options/{categoryId}"
+    const val PRODUCTS = "products"
+    const val PRODUCT_EDIT = "product_edit/{productId}"
+    const val PRICE_TABLES = "price_tables"
+    const val PRICE_TABLE_EDIT = "price_table_edit/{priceTableId}"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
     fun offerEdit(offerId: Long) = "offer_edit/$offerId"
     fun orderEdit(orderId: Long) = "order_edit/$orderId"
+    fun attributeOptions(categoryId: Long) = "attribute_options/$categoryId"
+    fun productEdit(productId: Long) = "product_edit/$productId"
+    fun priceTableEdit(priceTableId: Long) = "price_table_edit/$priceTableId"
 
     /** [importUri] (if any) is percent-encoded so it survives as a single nav path segment. */
     fun receivedInvoices(importUri: String? = null): String {
@@ -52,6 +71,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenOffers = { navController.navigate(Routes.OFFERS) },
                 onOpenOrders = { navController.navigate(Routes.ORDERS) },
                 onOpenReceivedInvoices = { navController.navigate(Routes.RECEIVED_INVOICES) },
+                onOpenCatalog = { navController.navigate(Routes.CATALOG) },
             )
         }
         composable(Routes.CUSTOMERS) {
@@ -124,6 +144,50 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             val importUriEncoded = backStackEntry.arguments?.getString("importUri")
             val importUri = importUriEncoded?.let { java.net.URLDecoder.decode(it, "UTF-8") }
             ReceivedInvoiceListScreen(importUri = importUri, onBack = { navController.popBackStack() })
+        }
+        composable(Routes.CATALOG) {
+            CatalogHomeScreen(
+                onOpenUnits = { navController.navigate(Routes.UNITS) },
+                onOpenCategories = { navController.navigate(Routes.ATTRIBUTE_CATEGORIES) },
+                onOpenProducts = { navController.navigate(Routes.PRODUCTS) },
+                onOpenPriceTables = { navController.navigate(Routes.PRICE_TABLES) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.UNITS) {
+            UnitsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.ATTRIBUTE_CATEGORIES) {
+            AttributeCategoriesScreen(
+                onOpenOptions = { categoryId -> navController.navigate(Routes.attributeOptions(categoryId)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.ATTRIBUTE_OPTIONS) { backStackEntry ->
+            val categoryId = backStackEntry.arguments?.getString("categoryId")?.toLongOrNull() ?: 0L
+            AttributeOptionsScreen(categoryId = categoryId, onBack = { navController.popBackStack() })
+        }
+        composable(Routes.PRODUCTS) {
+            ProductListScreen(
+                onAddProduct = { navController.navigate(Routes.productEdit(0)) },
+                onOpenProduct = { id -> navController.navigate(Routes.productEdit(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.PRODUCT_EDIT) { backStackEntry ->
+            val productId = backStackEntry.arguments?.getString("productId")?.toLongOrNull() ?: 0L
+            ProductEditScreen(productId = productId, onDone = { navController.popBackStack() })
+        }
+        composable(Routes.PRICE_TABLES) {
+            PriceTableListScreen(
+                onAddPriceTable = { navController.navigate(Routes.priceTableEdit(0)) },
+                onOpenPriceTable = { id -> navController.navigate(Routes.priceTableEdit(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.PRICE_TABLE_EDIT) { backStackEntry ->
+            val priceTableId = backStackEntry.arguments?.getString("priceTableId")?.toLongOrNull() ?: 0L
+            PriceTableEditScreen(priceTableId = priceTableId, onDone = { navController.popBackStack() })
         }
     }
 }
