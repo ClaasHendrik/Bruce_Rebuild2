@@ -1,7 +1,9 @@
 package de.hanseat.core.model
 
+import de.hanseat.core.common.BigDecimalSerializer
 import java.math.BigDecimal
 import java.time.LocalDate
+import kotlinx.serialization.Serializable
 
 /** §2.11: displayed order status, derived from which stage dates are set — never stored. */
 enum class OrderDisplayStatus { OPEN, CONFIRMED, ON_THE_WAY, DELIVERED, CANCELLED }
@@ -26,15 +28,19 @@ data class Order(
     val changeNoteLineItemsSnapshot: List<OrderLineItem>? = null,
 )
 
-/** Mirrors [InvoiceLineItem]'s shape: an order's lines seed the auto-created draft invoice directly. */
+/**
+ * Mirrors [InvoiceLineItem]'s shape: an order's lines seed the auto-created draft invoice
+ * directly. Serializable because [Order.changeNoteLineItemsSnapshot] is stored as a JSON blob.
+ */
+@Serializable
 data class OrderLineItem(
     val id: Long = 0,
     val orderId: Long,
     val displayOrder: Int,
     val description: String,
-    val quantity: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class) val quantity: BigDecimal,
     val unitLabel: String,
-    val netUnitPrice: BigDecimal,
+    @Serializable(with = BigDecimalSerializer::class) val netUnitPrice: BigDecimal,
     val taxRate: TaxRate,
     val sourceProductId: Long? = null,
     val attributeValueSnapshot: Map<Long, AttributeValue> = emptyMap(),

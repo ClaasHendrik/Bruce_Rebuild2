@@ -1,6 +1,8 @@
 package de.hanseat.core.model
 
+import de.hanseat.core.common.BigDecimalSerializer
 import java.math.BigDecimal
+import kotlinx.serialization.Serializable
 
 /** §2.2 / §3: a user-manageable unit of measurement (e.g. "Ster", "kg", "Stück", "pauschal"). */
 data class UnitOfMeasurement(
@@ -30,10 +32,16 @@ data class AttributeOption(
  * (§2.2: "store a product's attribute value as a reference to the option's internal identity,
  * never its label").
  */
+@Serializable
 sealed interface AttributeValue {
+    @Serializable
     data class OptionRef(val optionId: Long) : AttributeValue
+
+    @Serializable
     data class FreeText(val text: String) : AttributeValue
-    data class FreeNumber(val value: BigDecimal) : AttributeValue
+
+    @Serializable
+    data class FreeNumber(@Serializable(with = BigDecimalSerializer::class) val value: BigDecimal) : AttributeValue
 }
 
 /**

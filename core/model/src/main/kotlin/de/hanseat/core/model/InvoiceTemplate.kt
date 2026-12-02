@@ -1,6 +1,9 @@
 package de.hanseat.core.model
 
+import kotlinx.serialization.Serializable
+
 /** §2.4: a named, calibratable field on a document template. */
+@Serializable
 enum class TemplateField {
     INVOICE_NUMBER,
     INVOICE_DATE,
@@ -20,6 +23,7 @@ enum class TemplateField {
 }
 
 /** §2.4: a column of the line-item table, each with its own horizontal offset/width/alignment. */
+@Serializable
 enum class TemplateTableColumn {
     DESCRIPTION,
     QUANTITY,
@@ -29,9 +33,11 @@ enum class TemplateTableColumn {
     LINE_TOTAL,
 }
 
+@Serializable
 enum class TextAlignment { START, CENTER, END }
 
 /** A calibrated position in millimetres from the page's top-left corner. */
+@Serializable
 data class FieldPosition(
     val xMm: Double,
     val yMm: Double,
@@ -40,6 +46,7 @@ data class FieldPosition(
 )
 
 /** A table column's horizontal slot; row height/anchor live on the owning [InvoiceTemplate]. */
+@Serializable
 data class TableColumnPosition(
     val xOffsetMm: Double,
     val widthMm: Double,

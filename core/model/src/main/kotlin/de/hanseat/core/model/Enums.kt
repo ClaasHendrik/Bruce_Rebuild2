@@ -1,6 +1,9 @@
 package de.hanseat.core.model
 
-/** §2.3.2: four tax rates selectable per invoice line. */
+import kotlinx.serialization.Serializable
+
+/** §2.3.2: four tax rates selectable per invoice line. Serializes by name only (not [percent]). */
+@Serializable
 enum class TaxRate(val percent: java.math.BigDecimal) {
     STANDARD_19(java.math.BigDecimal("19")),
     REDUCED_7(java.math.BigDecimal("7")),
