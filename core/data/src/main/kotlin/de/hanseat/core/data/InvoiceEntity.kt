@@ -196,6 +196,10 @@ interface InvoiceDao {
     /** §2.3.7: cascades to line items/payments/reminders; the customer itself is deleted separately. */
     @Query("DELETE FROM invoices WHERE customerId = :customerId")
     suspend fun deleteAllForCustomer(customerId: Long)
+
+    /** §2.16: every finalized invoice issued within [from, to], in issuance order, for the turnover counter. */
+    @Query("SELECT * FROM invoices WHERE status = 'FINALIZED' AND invoiceDate BETWEEN :from AND :to ORDER BY invoiceDate ASC, id ASC")
+    suspend fun finalizedInRange(from: LocalDate, to: LocalDate): List<InvoiceEntity>
 }
 
 @Dao

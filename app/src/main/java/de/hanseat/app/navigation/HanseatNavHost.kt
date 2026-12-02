@@ -21,6 +21,7 @@ import de.hanseat.app.home.HomeScreen
 import de.hanseat.app.invoices.InvoiceEditScreen
 import de.hanseat.app.invoices.InvoiceListScreen
 import de.hanseat.app.invoices.RetroactiveInvoiceEditScreen
+import de.hanseat.app.kleinunternehmer.KleinunternehmerStatusScreen
 import de.hanseat.app.offers.OfferEditScreen
 import de.hanseat.app.offers.OfferListScreen
 import de.hanseat.app.orders.OrderEditScreen
@@ -51,6 +52,7 @@ object Routes {
     const val PRICE_TABLE_EDIT = "price_table_edit/{priceTableId}"
     const val PRACTICE_DATA = "practice_data"
     const val SETTINGS = "settings"
+    const val KLEINUNTERNEHMER_STATUS = "kleinunternehmer_status"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
@@ -80,6 +82,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onOpenPracticeData = { navController.navigate(Routes.PRACTICE_DATA) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenKleinunternehmerStatus = { navController.navigate(Routes.KLEINUNTERNEHMER_STATUS) },
             )
         }
         composable(Routes.CUSTOMERS) {
@@ -206,6 +209,9 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.SETTINGS) {
             SettingsScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.KLEINUNTERNEHMER_STATUS) {
+            KleinunternehmerStatusScreen(onBack = { navController.popBackStack() })
         }
     }
 }

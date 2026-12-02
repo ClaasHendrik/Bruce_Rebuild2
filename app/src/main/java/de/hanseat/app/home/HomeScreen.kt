@@ -27,6 +27,7 @@ fun HomeScreen(
     onOpenCatalog: () -> Unit,
     onOpenPracticeData: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenKleinunternehmerStatus: () -> Unit,
 ) {
     Scaffold { innerPadding ->
         Column(
@@ -60,6 +61,9 @@ fun HomeScreen(
             }
             Button(onClick = onOpenSettings) {
                 Text("Einstellungen")
+            }
+            Button(onClick = onOpenKleinunternehmerStatus) {
+                Text("Kleinunternehmer-Grenzen")
             }
         }
     }
