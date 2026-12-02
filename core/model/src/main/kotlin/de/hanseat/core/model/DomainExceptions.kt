@@ -21,3 +21,19 @@ class InvalidVatIdException(val vatId: String) :
 /** §4.8: hard-block — duplicate customer number. */
 class DuplicateCustomerNumberException(val customerNumber: String) :
     DomainException("Customer number \"$customerNumber\" is already in use")
+
+/**
+ * §2.3.1 / §4.2: a finalized invoice is immutable. This must be enforced at the moment of any
+ * write against the freshly-read, authoritative record — not just by the UI not offering the
+ * option — since a stale in-memory copy or a race from another screen could otherwise bypass it.
+ */
+class InvoiceNotDraftException(val invoiceId: Long) :
+    DomainException("Invoice $invoiceId is no longer a draft and cannot be changed or deleted")
+
+/** §2.3.3: refused with the specific missing field(s) named, not a generic error. */
+class InvoiceFinalizationException(val missingFields: List<String>) :
+    DomainException("Cannot finalize: missing ${missingFields.joinToString("; ")}")
+
+/** §2.3.5: only a finalized invoice can be cancelled (Storno). */
+class InvoiceNotFinalizedException(val invoiceId: Long) :
+    DomainException("Invoice $invoiceId is not finalized and cannot be cancelled")

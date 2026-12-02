@@ -100,7 +100,9 @@ interface AppSettingsDao {
     @Update
     suspend fun update(entity: AppSettingsEntity)
 
-    @Query("INSERT OR IGNORE INTO app_settings (id, startPage, fontOption, deviceSeriesLetter, backupDestinationUri, backupEncryptionEnabled, lastSuccessfulBackupAtEpochSeconds, practiceDataDeletionPermanentlyDisabled, legalTextsConsentedVersion, legalTextsConsentedAtEpochSeconds) VALUES (1, 'HOME', 'STANDARD', 'A', NULL, 1, NULL, 0, NULL, NULL)")
+    // deviceSeriesLetter is a Char column, which Room stores as INTEGER (the Unicode code point);
+    // 65 is 'A' — a text literal here would not get numeric-coerced by SQLite's INTEGER affinity.
+    @Query("INSERT OR IGNORE INTO app_settings (id, startPage, fontOption, deviceSeriesLetter, backupDestinationUri, backupEncryptionEnabled, lastSuccessfulBackupAtEpochSeconds, practiceDataDeletionPermanentlyDisabled, legalTextsConsentedVersion, legalTextsConsentedAtEpochSeconds) VALUES (1, 'HOME', 'STANDARD', 65, NULL, 1, NULL, 0, NULL, NULL)")
     suspend fun ensureRowExists()
 
     @Query("SELECT * FROM app_settings WHERE id = 1")

@@ -94,5 +94,9 @@ interface CustomerDao {
 
     @Query("SELECT * FROM customers WHERE id = :customerId")
     fun observeById(customerId: Long): Flow<CustomerEntity?>
+
+    /** §4.5: used to suggest the next customer number (starting at 10001) when one is missing. */
+    @Query("SELECT customerNumber FROM customers WHERE customerNumber IS NOT NULL")
+    suspend fun allCustomerNumbers(): List<String>
 }
 

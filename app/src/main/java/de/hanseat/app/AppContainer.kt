@@ -4,6 +4,9 @@ import android.content.Context
 import androidx.room.Room
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
+import de.hanseat.core.data.InvoiceRepository
+import de.hanseat.core.data.PaymentRepository
+import kotlinx.coroutines.runBlocking
 
 /**
  * Hand-rolled dependency container (no Hilt yet — kept out while the AGP/Kotlin toolchain was
@@ -17,4 +20,23 @@ class AppContainer(context: Context) {
     ).build()
 
     val customerRepository: CustomerRepository by lazy { CustomerRepository(database.customerDao()) }
+
+    val invoiceRepository: InvoiceRepository by lazy {
+        InvoiceRepository(
+            database, database.invoiceDao(), database.invoiceLineItemDao(), database.paymentDao(),
+            database.customerDao(), database.businessProfileDao(), database.appSettingsDao(),
+        )
+    }
+
+    val paymentRepository: PaymentRepository by lazy { PaymentRepository(database.paymentDao()) }
+
+    init {
+        // The business-profile and app-settings tables are always exactly one row (§2.6); the
+        // finalization checklist in InvoiceRepository reads them unconditionally, so that row
+        // must exist before any invoice can be finalized.
+        runBlocking {
+            database.businessProfileDao().ensureRowExists()
+            database.appSettingsDao().ensureRowExists()
+        }
+    }
 }

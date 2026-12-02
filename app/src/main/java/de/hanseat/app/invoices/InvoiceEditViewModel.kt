@@ -1,0 +1,269 @@
+package de.hanseat.app.invoices
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import de.hanseat.core.data.CustomerRepository
+import de.hanseat.core.data.InvoiceRepository
+import de.hanseat.core.data.PaymentRepository
+import de.hanseat.core.model.Customer
+import de.hanseat.core.model.DomainException
+import de.hanseat.core.model.Invoice
+import de.hanseat.core.model.InvoiceLineItem
+import de.hanseat.core.model.InvoiceStatus
+import de.hanseat.core.model.InvoiceTotals
+import de.hanseat.core.model.Payment
+import de.hanseat.core.model.PaymentStatus
+import de.hanseat.core.model.PaymentTermsMode
+import de.hanseat.core.model.TaxRate
+import de.hanseat.core.model.computeInvoiceTotals
+import de.hanseat.core.model.derivePaymentStatus
+import de.hanseat.core.model.invoiceDueDate
+import de.hanseat.core.model.openAmount
+import java.math.BigDecimal
+import java.time.LocalDate
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
+
+private fun String.toBigDecimalOrZero(): BigDecimal = trim().replace(',', '.').toBigDecimalOrNull() ?: BigDecimal.ZERO
+
+data class InvoiceLineItemInput(
+    val id: Long = 0,
+    val description: String = "",
+    val quantity: String = "1",
+    val unitLabel: String = "Stück",
+    val netUnitPrice: String = "0.00",
+    val taxRate: TaxRate = TaxRate.STANDARD_19,
+)
+
+private fun InvoiceLineItemInput.toDomainOrNull(index: Int): InvoiceLineItem? {
+    if (description.isBlank()) return null
+    return InvoiceLineItem(
+        id = id,
+        invoiceId = 0,
+        displayOrder = index,
+        description = description,
+        quantity = quantity.toBigDecimalOrZero(),
+        unitLabel = unitLabel.ifBlank { "Stück" },
+        netUnitPrice = netUnitPrice.toBigDecimalOrZero(),
+        taxRate = taxRate,
+    )
+}
+
+private fun InvoiceLineItem.toInput() = InvoiceLineItemInput(
+    id = id,
+    description = description,
+    quantity = quantity.toPlainString(),
+    unitLabel = unitLabel,
+    netUnitPrice = netUnitPrice.toPlainString(),
+    taxRate = taxRate,
+)
+
+data class InvoiceEditUiState(
+    val invoiceId: Long = 0,
+    val customerId: Long? = null,
+    val availableCustomers: List<Customer> = emptyList(),
+    val status: InvoiceStatus = InvoiceStatus.DRAFT,
+    val number: String? = null,
+    val invoiceDate: LocalDate = LocalDate.now(),
+    val paymentTermsMode: PaymentTermsMode = PaymentTermsMode.DUE_IN_DAYS,
+    val dueInDays: String = "14",
+    val discountPercent: String = "0",
+    val internalNotes: String = "",
+    val lineItems: List<InvoiceLineItemInput> = listOf(InvoiceLineItemInput()),
+    val payments: List<Payment> = emptyList(),
+    val paymentAmountInput: String = "",
+    val paymentNoteInput: String = "",
+    val isLoading: Boolean = true,
+    val errorMessage: String? = null,
+    val isSaved: Boolean = false,
+    val isDeleted: Boolean = false,
+    val isCancelled: Boolean = false,
+    val duplicatedDraftId: Long? = null,
+) {
+    val totals: InvoiceTotals
+        get() = computeInvoiceTotals(
+            lineItems.mapIndexedNotNull { index, input -> input.toDomainOrNull(index) },
+            discountPercent.toBigDecimalOrZero(),
+        )
+
+    val selectedCustomerName: String
+        get() = availableCustomers.find { it.id == customerId }?.name.orEmpty()
+
+    val paymentStatus: PaymentStatus?
+        get() {
+            if (status != InvoiceStatus.FINALIZED) return null
+            val due = invoiceDueDate(
+                Invoice(customerId = customerId, invoiceDate = invoiceDate, paymentTermsMode = paymentTermsMode, dueInDays = dueInDays.toIntOrNull()),
+            )
+            return derivePaymentStatus(totals.gross, payments.sumOf { it.amount }, due, LocalDate.now())
+        }
+
+    val openAmountValue: BigDecimal
+        get() = openAmount(totals.gross, payments.sumOf { it.amount })
+}
+
+/** §2.3/§2.3.4: edit a draft, finalize/cancel/duplicate it, and record or remove its payments. */
+class InvoiceEditViewModel(
+    private val invoiceRepository: InvoiceRepository,
+    private val customerRepository: CustomerRepository,
+    private val paymentRepository: PaymentRepository,
+    invoiceId: Long,
+) : ViewModel() {
+
+    private val _uiState = MutableStateFlow(InvoiceEditUiState(invoiceId = invoiceId))
+    val uiState: StateFlow<InvoiceEditUiState> = _uiState.asStateFlow()
+
+    init {
+        viewModelScope.launch {
+            customerRepository.observeAll().collect { customers ->
+                _uiState.update { it.copy(availableCustomers = customers) }
+            }
+        }
+        if (invoiceId == 0L) {
+            _uiState.update { it.copy(isLoading = false) }
+        } else {
+            viewModelScope.launch {
+                val loaded = invoiceRepository.getWithLineItems(invoiceId)
+                val payments = paymentRepository.getForInvoice(invoiceId)
+                _uiState.update { state ->
+                    if (loaded == null) {
+                        state.copy(isLoading = false)
+                    } else {
+                        state.copy(
+                            customerId = loaded.invoice.customerId,
+                            status = loaded.invoice.status,
+                            number = loaded.invoice.number,
+                            invoiceDate = loaded.invoice.invoiceDate,
+                            paymentTermsMode = loaded.invoice.paymentTermsMode,
+                            dueInDays = loaded.invoice.dueInDays?.toString().orEmpty(),
+                            discountPercent = loaded.invoice.discountPercent.toPlainString(),
+                            internalNotes = loaded.invoice.internalNotes,
+                            lineItems = loaded.lineItems.sortedBy { it.displayOrder }.map { it.toInput() }
+                                .ifEmpty { listOf(InvoiceLineItemInput()) },
+                            payments = payments,
+                            isLoading = false,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    fun onCustomerSelected(id: Long) = _uiState.update { it.copy(customerId = id) }
+    fun onPaymentTermsModeChange(mode: PaymentTermsMode) = _uiState.update { it.copy(paymentTermsMode = mode) }
+    fun onDueInDaysChange(value: String) = _uiState.update { it.copy(dueInDays = value) }
+    fun onDiscountPercentChange(value: String) = _uiState.update { it.copy(discountPercent = value) }
+    fun onNotesChange(value: String) = _uiState.update { it.copy(internalNotes = value) }
+    fun onPaymentAmountInputChange(value: String) = _uiState.update { it.copy(paymentAmountInput = value) }
+    fun onPaymentNoteInputChange(value: String) = _uiState.update { it.copy(paymentNoteInput = value) }
+
+    fun addLineItem() = _uiState.update { it.copy(lineItems = it.lineItems + InvoiceLineItemInput()) }
+
+    fun removeLineItem(index: Int) = _uiState.update { state ->
+        val updated = state.lineItems.toMutableList().apply { removeAt(index) }
+        state.copy(lineItems = updated.ifEmpty { listOf(InvoiceLineItemInput()) })
+    }
+
+    fun updateLineItem(index: Int, transform: (InvoiceLineItemInput) -> InvoiceLineItemInput) = _uiState.update { state ->
+        val updated = state.lineItems.toMutableList()
+        updated[index] = transform(updated[index])
+        state.copy(lineItems = updated)
+    }
+
+    fun saveDraft() {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val customerId = state.customerId
+            if (customerId == null) {
+                _uiState.update { it.copy(errorMessage = "Bitte zuerst einen Kunden auswählen.") }
+                return@launch
+            }
+            val invoice = Invoice(
+                id = state.invoiceId,
+                customerId = customerId,
+                status = InvoiceStatus.DRAFT,
+                invoiceDate = state.invoiceDate,
+                discountPercent = state.discountPercent.toBigDecimalOrZero(),
+                paymentTermsMode = state.paymentTermsMode,
+                dueInDays = if (state.paymentTermsMode == PaymentTermsMode.DUE_IN_DAYS) state.dueInDays.toIntOrNull() ?: 14 else null,
+                internalNotes = state.internalNotes,
+            )
+            val lines = state.lineItems.mapIndexedNotNull { index, input -> input.toDomainOrNull(index) }
+            try {
+                val id = invoiceRepository.saveDraft(invoice, lines)
+                _uiState.update { it.copy(invoiceId = id, isSaved = true, errorMessage = null) }
+            } catch (e: DomainException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun deleteDraft() {
+        viewModelScope.launch {
+            try {
+                invoiceRepository.deleteDraft(_uiState.value.invoiceId)
+                _uiState.update { it.copy(isDeleted = true, errorMessage = null) }
+            } catch (e: DomainException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun finalize() {
+        viewModelScope.launch {
+            try {
+                val finalized = invoiceRepository.finalize(_uiState.value.invoiceId)
+                _uiState.update {
+                    it.copy(
+                        status = finalized.status,
+                        number = finalized.number,
+                        invoiceDate = finalized.invoiceDate,
+                        errorMessage = null,
+                    )
+                }
+            } catch (e: DomainException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun cancel() {
+        viewModelScope.launch {
+            try {
+                invoiceRepository.cancel(_uiState.value.invoiceId)
+                _uiState.update { it.copy(isCancelled = true, errorMessage = null) }
+            } catch (e: DomainException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun duplicateAsDraft() {
+        viewModelScope.launch {
+            val newId = invoiceRepository.duplicateAsDraft(_uiState.value.invoiceId)
+            _uiState.update { it.copy(duplicatedDraftId = newId) }
+        }
+    }
+
+    fun recordPayment() {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val amount = state.paymentAmountInput.toBigDecimalOrZero()
+            if (amount <= BigDecimal.ZERO) return@launch
+            paymentRepository.record(state.invoiceId, amount, LocalDate.now(), state.paymentNoteInput.trim().ifBlank { null })
+            val payments = paymentRepository.getForInvoice(state.invoiceId)
+            _uiState.update { it.copy(payments = payments, paymentAmountInput = "", paymentNoteInput = "") }
+        }
+    }
+
+    fun removePayment(payment: Payment) {
+        viewModelScope.launch {
+            paymentRepository.remove(payment)
+            val payments = paymentRepository.getForInvoice(_uiState.value.invoiceId)
+            _uiState.update { it.copy(payments = payments) }
+        }
+    }
+}
