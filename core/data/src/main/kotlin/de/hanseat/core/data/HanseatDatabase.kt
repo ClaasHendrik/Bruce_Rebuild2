@@ -32,6 +32,7 @@ import androidx.room.TypeConverters
         DeliveryNoteLineItemEntity::class,
         ReminderEntity::class,
         ReceivedInvoiceEntity::class,
+        ListPreferenceEntity::class,
     ],
     version = 1,
     exportSchema = true,
@@ -58,6 +59,7 @@ abstract class HanseatDatabase : RoomDatabase() {
     abstract fun deliveryNoteLineItemDao(): DeliveryNoteLineItemDao
     abstract fun reminderDao(): ReminderDao
     abstract fun receivedInvoiceDao(): ReceivedInvoiceDao
+    abstract fun listPreferenceDao(): ListPreferenceDao
 
     companion object {
         const val DATABASE_NAME = "hanseat.db"

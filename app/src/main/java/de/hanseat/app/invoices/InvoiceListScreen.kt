@@ -1,6 +1,7 @@
 package de.hanseat.app.invoices
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -27,6 +28,7 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
 import de.hanseat.core.model.InvoiceStatus
+import de.hanseat.core.ui.list.ListSortFilterBar
 import java.time.format.DateTimeFormatter
 
 private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -48,7 +50,9 @@ fun InvoiceListScreen(
     val container = LocalAppContainer.current
     val viewModel: InvoiceListViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { InvoiceListViewModel(container.invoiceRepository, container.customerRepository) }
+            initializer {
+                InvoiceListViewModel(container.invoiceRepository, container.customerRepository, container.listPreferenceRepository)
+            }
         },
     )
     val uiState by viewModel.uiState.collectAsState()
@@ -75,15 +79,26 @@ fun InvoiceListScreen(
             }
         },
     ) { innerPadding ->
-        LazyColumn(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
-            items(uiState.invoices, key = { it.id }) { row ->
-                val headline = row.number ?: row.retroactiveOriginalNumber ?: "Entwurf"
-                val statusText = if (row.isRetroactiveImport) "Rückwirkend erfasst" else statusLabel(row.status)
-                ListItem(
-                    headlineContent = { Text(headline) },
-                    supportingContent = { Text("${row.customerName} · $statusText · ${row.invoiceDate.format(dateFormatter)}") },
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenInvoice(row.id) },
-                )
+        Column(modifier = Modifier.fillMaxSize().padding(innerPadding)) {
+            ListSortFilterBar(
+                filterText = uiState.searchQuery,
+                onFilterTextChange = viewModel::onSearchQueryChange,
+                sortOptions = INVOICE_SORT_OPTIONS,
+                selectedSortKey = uiState.sortField,
+                onSortKeySelected = viewModel::onSortFieldChange,
+                sortAscending = uiState.sortAscending,
+                onToggleSortDirection = viewModel::onToggleSortDirection,
+            )
+            LazyColumn(modifier = Modifier.fillMaxSize()) {
+                items(uiState.invoices, key = { it.id }) { row ->
+                    val headline = row.number ?: row.retroactiveOriginalNumber ?: "Entwurf"
+                    val statusText = if (row.isRetroactiveImport) "Rückwirkend erfasst" else statusLabel(row.status)
+                    ListItem(
+                        headlineContent = { Text(headline) },
+                        supportingContent = { Text("${row.customerName} · $statusText · ${row.invoiceDate.format(dateFormatter)}") },
+                        modifier = Modifier.fillMaxWidth().clickable { onOpenInvoice(row.id) },
+                    )
+                }
             }
         }
     }
