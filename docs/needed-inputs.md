@@ -22,9 +22,9 @@ The spec (§9.2, Appendix A.17) assumes a shared test-files ZIP and a manual tes
 
 **Until these arrive**, I'll write my own equivalent fixtures (valid UBL/CII/ZUGFeRD samples, a ZUGFeRD 1.0 sample, broken/non-invoice XML, a plain PDF) straight from the spec's own rules in §2.13/§2.14/Appendix A.16–17, and swap in your real files once supplied — results should be equivalent, but your real files are the ground truth for sign-off.
 
-## 2. Milestone 1 scope — proposed TARGET items
+## 2. Milestone 1 scope — TARGET items (confirmed 02.12.2026)
 
-You asked for "Part A plus specific TARGET items." Part A ([BUILT], §§1–7) is the whole first milestone regardless. From §8.1's T1–T18, here's my proposed shortlist to pull into Milestone 1 — **please confirm, trim, or add to this list**:
+Part A ([BUILT], §§1–7) is the whole first milestone regardless. Confirmed shortlist from §8.1's T1–T18 to build alongside it:
 
 | # | Item | Why it fits M1 | Why I didn't include others |
 |---|------|-----------------|-------------------------------|
@@ -34,7 +34,7 @@ You asked for "Part A plus specific TARGET items." Part A ([BUILT], §§1–7) i
 | T8 | Open e-invoices from other apps ("open with"/share-target for PDF/XML) | Small (Android intent-filter registration), directly complements §2.14 receiving flow already in scope | — |
 |   | *(excluded for now)* | | T1/T2/T4/T16 are release/process items, not features — defer to actual release prep. T5–T7 (completeness check, hand-over assistant, DATEV) are substantial and depend on the full accountant-export flow being solid first. T12 (internal delivery note) and T17 (Verfahrensdokumentation) have "content open" / open scope per the spec itself — need your input before they're buildable. T13 (logo/accent on PDFs), T14 (CSV import), T15 (bulk invoice import) are good Milestone-2 candidates. T18 (naming) is resolved below. |
 
-If you'd rather swap any of these, just tell me and I'll update this table.
+Treated as provisional per your answer — happy to revisit once more of Part A is built and you can see how it's shaping up.
 
 ## 3. Device verification
 
