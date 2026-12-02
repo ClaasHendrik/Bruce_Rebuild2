@@ -88,4 +88,11 @@ interface CustomerDao {
 
     @Query("SELECT COUNT(*) FROM invoices WHERE customerId = :customerId")
     suspend fun countInvoicesForCustomer(customerId: Long): Int
+
+    @Query("SELECT COUNT(*) FROM customers WHERE customerNumber = :customerNumber AND id != :excludeId")
+    suspend fun countWithCustomerNumber(customerNumber: String, excludeId: Long): Int
+
+    @Query("SELECT * FROM customers WHERE id = :customerId")
+    fun observeById(customerId: Long): Flow<CustomerEntity?>
 }
+
