@@ -35,5 +35,16 @@
                 <data android:mimeType="text/xml" />
             </intent-filter>
         </activity>
+
+        <!-- §2.4: shares a generated invoice PDF as a real file (share sheet, print) rather than raw bytes. -->
+        <provider
+            android:name="androidx.core.content.FileProvider"
+            android:authorities="de.hanseat.app.fileprovider"
+            android:exported="false"
+            android:grantUriPermissions="true">
+            <meta-data
+                android:name="android.support.FILE_PROVIDER_PATHS"
+                android:resource="@xml/file_paths" />
+        </provider>
     </application>
 </manifest>

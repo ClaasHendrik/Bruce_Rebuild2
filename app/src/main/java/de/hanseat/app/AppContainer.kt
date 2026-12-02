@@ -6,6 +6,7 @@ import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.DeliveryNoteRepository
 import de.hanseat.core.data.InvoiceRepository
+import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.OfferRepository
 import de.hanseat.core.data.OrderRepository
 import de.hanseat.core.data.PaymentRepository
@@ -40,6 +41,8 @@ class AppContainer(context: Context) {
     }
 
     val receivedInvoiceRepository: ReceivedInvoiceRepository by lazy { ReceivedInvoiceRepository(database.receivedInvoiceDao()) }
+
+    val invoiceTemplateRepository: InvoiceTemplateRepository by lazy { InvoiceTemplateRepository(database.invoiceTemplateDao()) }
 
     val offerRepository: OfferRepository by lazy {
         OfferRepository(

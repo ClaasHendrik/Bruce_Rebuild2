@@ -1,6 +1,8 @@
 package de.hanseat.app.invoices
 
+import android.content.Context
 import android.content.Intent
+import android.print.PrintManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,6 +45,8 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
+import de.hanseat.app.pdf.PdfFileSharing
+import de.hanseat.app.pdf.PdfPrintDocumentAdapter
 import de.hanseat.core.model.InvoiceStatus
 import de.hanseat.core.model.PaymentStatus
 import de.hanseat.core.model.ReminderStage
@@ -84,7 +88,7 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
             initializer {
                 InvoiceEditViewModel(
                     container.invoiceRepository, container.customerRepository, container.paymentRepository,
-                    container.reminderRepository, invoiceId,
+                    container.reminderRepository, container.invoiceTemplateRepository, invoiceId,
                 )
             }
         },
@@ -107,6 +111,29 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
             }
             context.startActivity(Intent.createChooser(sendIntent, "E-Rechnung senden"))
             viewModel.eInvoiceExportHandled()
+        }
+    }
+    LaunchedEffect(uiState.exportedPdfForSharing) {
+        uiState.exportedPdfForSharing?.let { bytes ->
+            val uri = PdfFileSharing.writeToCache(context, bytes, "${uiState.number}.pdf")
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "Rechnung senden"))
+            viewModel.pdfShareHandled()
+        }
+    }
+    LaunchedEffect(uiState.exportedPdfForPrinting) {
+        uiState.exportedPdfForPrinting?.let { bytes ->
+            val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            printManager.print(
+                uiState.number ?: "Rechnung",
+                PdfPrintDocumentAdapter(bytes, uiState.number ?: "Rechnung"),
+                null,
+            )
+            viewModel.pdfPrintHandled()
         }
     }
 
@@ -348,6 +375,16 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                 item {
                     OutlinedButton(onClick = viewModel::exportEInvoice, modifier = Modifier.fillMaxWidth()) {
                         Text("E-Rechnung exportieren (XRechnung)")
+                    }
+                }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = viewModel::exportPdfForSharing, modifier = Modifier.weight(1f)) {
+                            Text("PDF senden")
+                        }
+                        OutlinedButton(onClick = viewModel::exportPdfForPrinting, modifier = Modifier.weight(1f)) {
+                            Text("Drucken")
+                        }
                     }
                 }
 

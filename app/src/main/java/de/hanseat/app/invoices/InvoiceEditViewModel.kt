@@ -2,8 +2,10 @@ package de.hanseat.app.invoices
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.hanseat.app.pdf.InvoicePdfRenderer
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.InvoiceRepository
+import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.PaymentRepository
 import de.hanseat.core.data.ReminderRepository
 import de.hanseat.core.model.Customer
@@ -15,6 +17,7 @@ import de.hanseat.core.model.InvoiceTotals
 import de.hanseat.core.model.Payment
 import de.hanseat.core.model.PaymentStatus
 import de.hanseat.core.model.PaymentTermsMode
+import de.hanseat.core.model.InvoicePdfLayout
 import de.hanseat.core.model.Reminder
 import de.hanseat.core.model.TaxRate
 import de.hanseat.core.model.XRechnungBuilder
@@ -84,6 +87,10 @@ data class InvoiceEditUiState(
     val reminderDeadlineDaysInput: String = "14",
     /** Set only right after [InvoiceEditViewModel.exportEInvoice], to trigger the share sheet once. */
     val exportedEInvoiceXml: String? = null,
+    /** Set only right after [InvoiceEditViewModel.exportPdfForSharing], to trigger the share sheet once. */
+    val exportedPdfForSharing: ByteArray? = null,
+    /** Set only right after [InvoiceEditViewModel.exportPdfForPrinting], to trigger the print dialog once. */
+    val exportedPdfForPrinting: ByteArray? = null,
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
@@ -119,6 +126,7 @@ class InvoiceEditViewModel(
     private val customerRepository: CustomerRepository,
     private val paymentRepository: PaymentRepository,
     private val reminderRepository: ReminderRepository,
+    private val templateRepository: InvoiceTemplateRepository,
     invoiceId: Long,
 ) : ViewModel() {
 
@@ -299,6 +307,41 @@ class InvoiceEditViewModel(
     }
 
     fun eInvoiceExportHandled() = _uiState.update { it.copy(exportedEInvoiceXml = null) }
+
+    /** §2.4: re-fetches the authoritative stored invoice, same reasoning as [exportEInvoice]. */
+    private suspend fun generatePdf(): ByteArray? {
+        val loaded = invoiceRepository.getWithLineItems(_uiState.value.invoiceId) ?: return null
+        val totals = computeInvoiceTotals(loaded.lineItems, loaded.invoice.discountPercent)
+        val template = templateRepository.getOrCreateDefault()
+        val pages = InvoicePdfLayout.layOut(loaded.invoice, loaded.lineItems, totals, template)
+        return InvoicePdfRenderer.render(pages)
+    }
+
+    fun exportPdfForSharing() {
+        viewModelScope.launch {
+            try {
+                val bytes = generatePdf() ?: return@launch
+                _uiState.update { it.copy(exportedPdfForSharing = bytes, errorMessage = null) }
+            } catch (e: IllegalStateException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun pdfShareHandled() = _uiState.update { it.copy(exportedPdfForSharing = null) }
+
+    fun exportPdfForPrinting() {
+        viewModelScope.launch {
+            try {
+                val bytes = generatePdf() ?: return@launch
+                _uiState.update { it.copy(exportedPdfForPrinting = bytes, errorMessage = null) }
+            } catch (e: IllegalStateException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
+        }
+    }
+
+    fun pdfPrintHandled() = _uiState.update { it.copy(exportedPdfForPrinting = null) }
 
     fun createReminder() {
         viewModelScope.launch {

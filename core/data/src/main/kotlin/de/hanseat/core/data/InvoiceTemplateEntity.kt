@@ -50,4 +50,7 @@ interface InvoiceTemplateDao {
 
     @Query("SELECT * FROM invoice_templates WHERE id = :id")
     suspend fun getById(id: Long): InvoiceTemplateEntity?
+
+    @Query("SELECT * FROM invoice_templates ORDER BY id ASC LIMIT 1")
+    suspend fun getFirst(): InvoiceTemplateEntity?
 }
