@@ -44,7 +44,14 @@ class InvoiceRepository(
         return InvoiceWithLineItems(invoice, lines)
     }
 
-    /** Atomic per §2.3.2: the header and every line item are written together or not at all. */
+    /**
+     * Atomic per §2.3.2: the header and every line item are written together or not at all. Only
+     * the fields a caller is meant to edit this way are written — [Invoice.sourceOrderId] and
+     * [Invoice.sourceOfferId] (and every other field saveDraft doesn't expose) always come from
+     * the stored row, never from whatever a UI layer's reconstructed [invoice] happens to carry,
+     * so editing a draft that came from a confirmed order or converted offer can never silently
+     * sever that link.
+     */
     suspend fun saveDraft(invoice: Invoice, lineItems: List<InvoiceLineItem>): Long = db.withTransaction {
         val orderedLines = lineItems.mapIndexed { index, line -> line.copy(displayOrder = index) }
         if (invoice.id == 0L) {
@@ -54,7 +61,19 @@ class InvoiceRepository(
         } else {
             val existing = invoiceDao.getById(invoice.id) ?: throw IllegalArgumentException("Invoice ${invoice.id} not found")
             if (existing.status != InvoiceStatus.DRAFT) throw InvoiceNotDraftException(invoice.id)
-            invoiceDao.update(invoice.toEntity())
+            val updated = existing.copy(
+                customerId = invoice.customerId,
+                invoiceDate = invoice.invoiceDate,
+                dateOfSupply = invoice.dateOfSupply,
+                discountPercent = invoice.discountPercent,
+                deliveryAddress = invoice.deliveryAddress,
+                paymentTermsMode = invoice.paymentTermsMode,
+                dueInDays = invoice.dueInDays,
+                installmentPlan = invoice.installmentPlan,
+                internalNotes = invoice.internalNotes,
+                isKleinbetragsrechnung = invoice.isKleinbetragsrechnung,
+            )
+            invoiceDao.update(updated)
             lineItemDao.deleteAllForInvoice(invoice.id)
             lineItemDao.insertAll(orderedLines.map { it.copy(invoiceId = invoice.id).toEntity() })
             invoice.id

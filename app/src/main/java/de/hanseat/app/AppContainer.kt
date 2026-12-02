@@ -4,8 +4,10 @@ import android.content.Context
 import androidx.room.Room
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
+import de.hanseat.core.data.DeliveryNoteRepository
 import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.OfferRepository
+import de.hanseat.core.data.OrderRepository
 import de.hanseat.core.data.PaymentRepository
 import kotlinx.coroutines.runBlocking
 
@@ -36,6 +38,17 @@ class AppContainer(context: Context) {
             database, database.offerDao(), database.offerLineItemDao(), database.businessProfileDao(),
             database.appSettingsDao(), database.invoiceDao(), database.invoiceLineItemDao(),
         )
+    }
+
+    val orderRepository: OrderRepository by lazy {
+        OrderRepository(
+            database, database.orderDao(), database.orderLineItemDao(), database.businessProfileDao(),
+            database.invoiceDao(), database.invoiceLineItemDao(),
+        )
+    }
+
+    val deliveryNoteRepository: DeliveryNoteRepository by lazy {
+        DeliveryNoteRepository(database, database.deliveryNoteDao(), database.deliveryNoteLineItemDao(), database.orderLineItemDao())
     }
 
     init {

@@ -70,6 +70,12 @@ interface DeliveryNoteDao {
 
     @Query("SELECT * FROM delivery_notes WHERE orderId = :orderId")
     fun observeForOrder(orderId: Long): Flow<List<DeliveryNoteEntity>>
+
+    @Query("SELECT * FROM delivery_notes WHERE id = :id")
+    suspend fun getById(id: Long): DeliveryNoteEntity?
+
+    @Query("SELECT * FROM delivery_notes WHERE orderId = :orderId")
+    suspend fun getForOrder(orderId: Long): List<DeliveryNoteEntity>
 }
 
 @Dao

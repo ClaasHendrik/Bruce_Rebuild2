@@ -12,6 +12,8 @@ import de.hanseat.app.invoices.InvoiceEditScreen
 import de.hanseat.app.invoices.InvoiceListScreen
 import de.hanseat.app.offers.OfferEditScreen
 import de.hanseat.app.offers.OfferListScreen
+import de.hanseat.app.orders.OrderEditScreen
+import de.hanseat.app.orders.OrderListScreen
 
 object Routes {
     const val HOME = "home"
@@ -21,10 +23,13 @@ object Routes {
     const val INVOICE_EDIT = "invoice_edit/{invoiceId}"
     const val OFFERS = "offers"
     const val OFFER_EDIT = "offer_edit/{offerId}"
+    const val ORDERS = "orders"
+    const val ORDER_EDIT = "order_edit/{orderId}"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
     fun offerEdit(offerId: Long) = "offer_edit/$offerId"
+    fun orderEdit(orderId: Long) = "order_edit/$orderId"
 }
 
 @Composable
@@ -35,6 +40,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenCustomers = { navController.navigate(Routes.CUSTOMERS) },
                 onOpenInvoices = { navController.navigate(Routes.INVOICES) },
                 onOpenOffers = { navController.navigate(Routes.OFFERS) },
+                onOpenOrders = { navController.navigate(Routes.ORDERS) },
             )
         }
         composable(Routes.CUSTOMERS) {
@@ -81,6 +87,21 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             val offerId = backStackEntry.arguments?.getString("offerId")?.toLongOrNull() ?: 0L
             OfferEditScreen(
                 offerId = offerId,
+                onDone = { navController.popBackStack() },
+                onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
+            )
+        }
+        composable(Routes.ORDERS) {
+            OrderListScreen(
+                onAddOrder = { navController.navigate(Routes.orderEdit(0)) },
+                onOpenOrder = { id -> navController.navigate(Routes.orderEdit(id)) },
+                onBack = { navController.popBackStack() },
+            )
+        }
+        composable(Routes.ORDER_EDIT) { backStackEntry ->
+            val orderId = backStackEntry.arguments?.getString("orderId")?.toLongOrNull() ?: 0L
+            OrderEditScreen(
+                orderId = orderId,
                 onDone = { navController.popBackStack() },
                 onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
             )
