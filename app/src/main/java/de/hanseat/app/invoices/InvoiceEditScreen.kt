@@ -43,6 +43,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
 import de.hanseat.core.model.InvoiceStatus
 import de.hanseat.core.model.PaymentStatus
+import de.hanseat.core.model.ReminderStage
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.TaxRate
 
@@ -66,6 +67,12 @@ private fun paymentStatusLabel(status: PaymentStatus): String = when (status) {
     PaymentStatus.OVERDUE -> "Überfällig"
 }
 
+private fun reminderStageLabel(stage: ReminderStage): String = when (stage) {
+    ReminderStage.PAYMENT_REMINDER -> "Zahlungserinnerung"
+    ReminderStage.FIRST_REMINDER -> "1. Mahnung"
+    ReminderStage.SECOND_REMINDER -> "2. Mahnung"
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> Unit) {
@@ -73,7 +80,10 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
     val viewModel: InvoiceEditViewModel = viewModel(
         factory = viewModelFactory {
             initializer {
-                InvoiceEditViewModel(container.invoiceRepository, container.customerRepository, container.paymentRepository, invoiceId)
+                InvoiceEditViewModel(
+                    container.invoiceRepository, container.customerRepository, container.paymentRepository,
+                    container.reminderRepository, invoiceId,
+                )
             }
         },
     )
@@ -319,6 +329,38 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                 item {
                     OutlinedButton(onClick = viewModel::cancel, modifier = Modifier.fillMaxWidth()) {
                         Text("Rechnung stornieren")
+                    }
+                }
+
+                item { HorizontalDivider() }
+                item { Text("Mahnwesen", style = MaterialTheme.typography.labelLarge) }
+                items(uiState.reminders) { reminder ->
+                    Text(
+                        "${reminderStageLabel(reminder.stage)} am ${reminder.createdAt} · ${reminder.openAmountAsPrinted} € + ${reminder.fee} € Gebühr, Frist ${reminder.newDeadline}",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                }
+                if (uiState.reminders.size < 3) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedTextField(
+                                value = uiState.reminderFeeInput,
+                                onValueChange = viewModel::onReminderFeeInputChange,
+                                label = { Text("Gebühr") },
+                                modifier = Modifier.weight(1f),
+                            )
+                            OutlinedTextField(
+                                value = uiState.reminderDeadlineDaysInput,
+                                onValueChange = viewModel::onReminderDeadlineDaysInputChange,
+                                label = { Text("Neue Frist (Tage)") },
+                                modifier = Modifier.weight(1f),
+                            )
+                        }
+                    }
+                    item {
+                        OutlinedButton(onClick = viewModel::createReminder, modifier = Modifier.fillMaxWidth()) {
+                            Text("Nächste Mahnstufe erstellen")
+                        }
                     }
                 }
             }

@@ -9,6 +9,7 @@ import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.OfferRepository
 import de.hanseat.core.data.OrderRepository
 import de.hanseat.core.data.PaymentRepository
+import de.hanseat.core.data.ReminderRepository
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -32,6 +33,10 @@ class AppContainer(context: Context) {
     }
 
     val paymentRepository: PaymentRepository by lazy { PaymentRepository(database.paymentDao()) }
+
+    val reminderRepository: ReminderRepository by lazy {
+        ReminderRepository(database, database.reminderDao(), database.invoiceDao(), database.invoiceLineItemDao(), database.paymentDao())
+    }
 
     val offerRepository: OfferRepository by lazy {
         OfferRepository(

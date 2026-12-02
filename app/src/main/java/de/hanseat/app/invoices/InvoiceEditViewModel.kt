@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.PaymentRepository
+import de.hanseat.core.data.ReminderRepository
 import de.hanseat.core.model.Customer
 import de.hanseat.core.model.DomainException
 import de.hanseat.core.model.Invoice
@@ -14,6 +15,7 @@ import de.hanseat.core.model.InvoiceTotals
 import de.hanseat.core.model.Payment
 import de.hanseat.core.model.PaymentStatus
 import de.hanseat.core.model.PaymentTermsMode
+import de.hanseat.core.model.Reminder
 import de.hanseat.core.model.TaxRate
 import de.hanseat.core.model.computeInvoiceTotals
 import de.hanseat.core.model.derivePaymentStatus
@@ -76,6 +78,9 @@ data class InvoiceEditUiState(
     val payments: List<Payment> = emptyList(),
     val paymentAmountInput: String = "",
     val paymentNoteInput: String = "",
+    val reminders: List<Reminder> = emptyList(),
+    val reminderFeeInput: String = "0.00",
+    val reminderDeadlineDaysInput: String = "14",
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
@@ -110,6 +115,7 @@ class InvoiceEditViewModel(
     private val invoiceRepository: InvoiceRepository,
     private val customerRepository: CustomerRepository,
     private val paymentRepository: PaymentRepository,
+    private val reminderRepository: ReminderRepository,
     invoiceId: Long,
 ) : ViewModel() {
 
@@ -128,6 +134,7 @@ class InvoiceEditViewModel(
             viewModelScope.launch {
                 val loaded = invoiceRepository.getWithLineItems(invoiceId)
                 val payments = paymentRepository.getForInvoice(invoiceId)
+                val reminders = reminderRepository.getForInvoice(invoiceId)
                 _uiState.update { state ->
                     if (loaded == null) {
                         state.copy(isLoading = false)
@@ -144,6 +151,7 @@ class InvoiceEditViewModel(
                             lineItems = loaded.lineItems.sortedBy { it.displayOrder }.map { it.toInput() }
                                 .ifEmpty { listOf(InvoiceLineItemInput()) },
                             payments = payments,
+                            reminders = reminders,
                             isLoading = false,
                         )
                     }
@@ -159,6 +167,8 @@ class InvoiceEditViewModel(
     fun onNotesChange(value: String) = _uiState.update { it.copy(internalNotes = value) }
     fun onPaymentAmountInputChange(value: String) = _uiState.update { it.copy(paymentAmountInput = value) }
     fun onPaymentNoteInputChange(value: String) = _uiState.update { it.copy(paymentNoteInput = value) }
+    fun onReminderFeeInputChange(value: String) = _uiState.update { it.copy(reminderFeeInput = value) }
+    fun onReminderDeadlineDaysInputChange(value: String) = _uiState.update { it.copy(reminderDeadlineDaysInput = value) }
 
     fun addLineItem() = _uiState.update { it.copy(lineItems = it.lineItems + InvoiceLineItemInput()) }
 
@@ -264,6 +274,21 @@ class InvoiceEditViewModel(
             paymentRepository.remove(payment)
             val payments = paymentRepository.getForInvoice(_uiState.value.invoiceId)
             _uiState.update { it.copy(payments = payments) }
+        }
+    }
+
+    fun createReminder() {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val fee = state.reminderFeeInput.toBigDecimalOrZero()
+            val deadline = LocalDate.now().plusDays(state.reminderDeadlineDaysInput.toLongOrNull() ?: 14L)
+            try {
+                reminderRepository.create(state.invoiceId, fee, deadline)
+                val reminders = reminderRepository.getForInvoice(state.invoiceId)
+                _uiState.update { it.copy(reminders = reminders, errorMessage = null) }
+            } catch (e: DomainException) {
+                _uiState.update { it.copy(errorMessage = e.message) }
+            }
         }
     }
 }

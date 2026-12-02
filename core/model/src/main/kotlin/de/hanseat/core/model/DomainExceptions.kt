@@ -49,3 +49,11 @@ class OfferNotDecidableException(val offerId: Long) :
 /** §2.10: only an accepted offer may be converted into an invoice. */
 class OfferNotAcceptedException(val offerId: Long) :
     DomainException("Offer $offerId has not been accepted and cannot be converted to an invoice")
+
+/** §2.12: a reminder can only be created for an invoice that is actually overdue right now. */
+class InvoiceNotOverdueException(val invoiceId: Long) :
+    DomainException("Invoice $invoiceId is not overdue and cannot be dunned")
+
+/** §2.12: at most three dunning stages per invoice (Zahlungserinnerung, 1./2. Mahnung). */
+class ReminderLimitReachedException(val invoiceId: Long) :
+    DomainException("Invoice $invoiceId already has all three dunning stages")
