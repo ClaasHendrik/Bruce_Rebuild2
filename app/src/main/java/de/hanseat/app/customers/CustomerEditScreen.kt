@@ -20,6 +20,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -43,7 +44,7 @@ private fun taxStatusLabel(status: CustomerTaxStatus): String = when (status) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CustomerEditScreen(customerId: Long, onDone: () -> Unit) {
+fun CustomerEditScreen(customerId: Long, onDone: () -> Unit, onOpenHistory: (Long) -> Unit) {
     val container = LocalAppContainer.current
     val viewModel: CustomerEditViewModel = viewModel(
         factory = viewModelFactory {
@@ -63,6 +64,13 @@ fun CustomerEditScreen(customerId: Long, onDone: () -> Unit) {
                 navigationIcon = {
                     IconButton(onClick = onDone) {
                         Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück")
+                    }
+                },
+                actions = {
+                    if (customerId != 0L) {
+                        TextButton(onClick = { onOpenHistory(customerId) }) {
+                            Text("Verlauf")
+                        }
                     }
                 },
             )

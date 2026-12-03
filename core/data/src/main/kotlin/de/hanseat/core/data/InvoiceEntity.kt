@@ -193,6 +193,10 @@ interface InvoiceDao {
     @Query("SELECT * FROM invoices WHERE customerId = :customerId ORDER BY invoiceDate DESC")
     fun observeByCustomer(customerId: Long): Flow<List<InvoiceEntity>>
 
+    /** §2.1: one-shot read for the per-customer history view. */
+    @Query("SELECT * FROM invoices WHERE customerId = :customerId ORDER BY invoiceDate DESC")
+    suspend fun getByCustomer(customerId: Long): List<InvoiceEntity>
+
     /** Every issued number for one calendar year's series prefix, to derive the next one (§4.1). */
     @Query("SELECT number FROM invoices WHERE number LIKE :yearSeriesPrefix || '%' AND number IS NOT NULL")
     suspend fun numbersForYearSeries(yearSeriesPrefix: String): List<String>

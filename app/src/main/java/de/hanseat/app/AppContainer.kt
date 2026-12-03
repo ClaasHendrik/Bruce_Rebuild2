@@ -11,6 +11,7 @@ import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.AccountantExportRepository
 import de.hanseat.core.data.AttributeCategoryRepository
 import de.hanseat.core.data.BackupRepository
+import de.hanseat.core.data.CustomerHistoryRepository
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.DeliveryNoteRepository
@@ -53,6 +54,10 @@ class AppContainer(context: Context) {
     }
 
     val customerRepository: CustomerRepository by lazy { CustomerRepository(database.customerDao()) }
+
+    val customerHistoryRepository: CustomerHistoryRepository by lazy {
+        CustomerHistoryRepository(database.invoiceDao(), database.invoiceLineItemDao(), database.paymentDao())
+    }
 
     val invoiceRepository: InvoiceRepository by lazy {
         InvoiceRepository(

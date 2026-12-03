@@ -19,6 +19,7 @@ import de.hanseat.app.catalog.ProductEditScreen
 import de.hanseat.app.catalog.ProductListScreen
 import de.hanseat.app.catalog.UnitsScreen
 import de.hanseat.app.customers.CustomerEditScreen
+import de.hanseat.app.customers.CustomerHistoryScreen
 import de.hanseat.app.customers.CustomerListScreen
 import de.hanseat.app.exportlog.ExportLogScreen
 import de.hanseat.app.home.HomeScreen
@@ -38,6 +39,7 @@ object Routes {
     const val HOME = "home"
     const val CUSTOMERS = "customers"
     const val CUSTOMER_EDIT = "customer_edit/{customerId}"
+    const val CUSTOMER_HISTORY = "customer_history/{customerId}"
     const val INVOICES = "invoices"
     const val INVOICE_EDIT = "invoice_edit/{invoiceId}"
     const val RETROACTIVE_INVOICE_EDIT = "retroactive_invoice_edit"
@@ -63,6 +65,7 @@ object Routes {
     const val LEGAL_INFO = "legal_info"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
+    fun customerHistory(customerId: Long) = "customer_history/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
     fun offerEdit(offerId: Long) = "offer_edit/$offerId"
     fun orderEdit(orderId: Long) = "order_edit/$orderId"
@@ -114,6 +117,15 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             CustomerEditScreen(
                 customerId = customerId,
                 onDone = { navController.popBackStack() },
+                onOpenHistory = { id -> navController.navigate(Routes.customerHistory(id)) },
+            )
+        }
+        composable(Routes.CUSTOMER_HISTORY) { backStackEntry ->
+            val customerId = backStackEntry.arguments?.getString("customerId")?.toLongOrNull() ?: 0L
+            CustomerHistoryScreen(
+                customerId = customerId,
+                onBack = { navController.popBackStack() },
+                onOpenInvoice = { id -> navController.navigate(Routes.invoiceEdit(id)) },
             )
         }
         composable(Routes.INVOICES) {
