@@ -91,7 +91,7 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
             initializer {
                 InvoiceEditViewModel(
                     container.invoiceRepository, container.customerRepository, container.paymentRepository,
-                    container.reminderRepository, container.invoiceTemplateRepository, invoiceId,
+                    container.reminderRepository, container.invoiceTemplateRepository, container.settingsRepository, invoiceId,
                 )
             }
         },
@@ -330,6 +330,9 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
             }
 
             uiState.errorMessage?.let { message ->
+                item { Text(message, color = MaterialTheme.colorScheme.error) }
+            }
+            uiState.pdfEinvoiceEmbedWarning?.let { message ->
                 item { Text(message, color = MaterialTheme.colorScheme.error) }
             }
 

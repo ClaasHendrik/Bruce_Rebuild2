@@ -22,6 +22,9 @@ object XRechnungBuilder {
         if (invoice.status != InvoiceStatus.FINALIZED) {
             throw IllegalStateException("Invoice ${invoice.id} is not finalized and cannot be exported as an e-invoice")
         }
+        if (invoice.isRetroactiveImport) {
+            throw IllegalStateException("Invoice ${invoice.id} is a retroactively imported invoice and cannot be exported as an e-invoice")
+        }
         val customer = invoice.frozenCustomer
             ?: throw IllegalStateException("Invoice ${invoice.id} has no frozen customer snapshot")
         val business = invoice.frozenBusiness
@@ -48,7 +51,12 @@ object XRechnungBuilder {
         }
 
         sb.append("  <cac:AccountingSupplierParty>\n")
-        sb.append(party(business.companyName, business.street, business.houseNumber, business.postalCode, business.city, business.country, business.vatId, business.taxNumber))
+        sb.append(
+            party(
+                business.companyName, business.street, business.houseNumber, business.postalCode, business.city,
+                business.country, business.vatId, business.taxNumber, sellerTaxNumberForIdentification = business.taxNumber,
+            ),
+        )
         sb.append("  </cac:AccountingSupplierParty>\n")
 
         sb.append("  <cac:AccountingCustomerParty>\n")
@@ -123,12 +131,23 @@ object XRechnungBuilder {
         else -> "S" to null
     }
 
+    /**
+     * [sellerTaxNumberForIdentification]: the German XRechnung profile additionally expects the
+     * seller's own Finanzamt tax number (not the EU VAT ID) as a `PartyIdentification` under
+     * scheme id `BRCO26` — distinct from, and in addition to, the `PartyTaxScheme` below. Only
+     * ever passed for the seller/supplier party, never the buyer/customer.
+     */
     private fun party(
         name: String, street: String, houseNumber: String, postalCode: String, city: String,
-        country: String, vatId: String?, taxNumber: String?,
+        country: String, vatId: String?, taxNumber: String?, sellerTaxNumberForIdentification: String? = null,
     ): String {
         val sb = StringBuilder()
         sb.append("    <cac:Party>\n")
+        sellerTaxNumberForIdentification?.takeIf { it.isNotBlank() }?.let {
+            sb.append("      <cac:PartyIdentification>\n")
+            sb.append("        <cbc:ID schemeID=\"BRCO26\">${esc(it)}</cbc:ID>\n")
+            sb.append("      </cac:PartyIdentification>\n")
+        }
         sb.append("      <cac:PartyName><cbc:Name>${esc(name)}</cbc:Name></cac:PartyName>\n")
         sb.append("      <cac:PostalAddress>\n")
         sb.append("        <cbc:StreetName>${esc("$street $houseNumber".trim())}</cbc:StreetName>\n")

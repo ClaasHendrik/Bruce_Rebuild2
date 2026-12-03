@@ -8,6 +8,7 @@ import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.PaymentRepository
 import de.hanseat.core.data.ReminderRepository
+import de.hanseat.core.data.SettingsRepository
 import de.hanseat.core.model.Customer
 import de.hanseat.core.model.DomainException
 import de.hanseat.core.model.Invoice
@@ -18,6 +19,7 @@ import de.hanseat.core.model.Payment
 import de.hanseat.core.model.PaymentStatus
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.InvoicePdfLayout
+import de.hanseat.core.model.PdfEmbeddedFileWriter
 import de.hanseat.core.model.Reminder
 import de.hanseat.core.model.TaxRate
 import de.hanseat.core.model.XRechnungBuilder
@@ -92,6 +94,8 @@ data class InvoiceEditUiState(
     val exportedPdfForSharing: ByteArray? = null,
     /** Set only right after [InvoiceEditViewModel.exportPdfForPrinting], to trigger the print dialog once. */
     val exportedPdfForPrinting: ByteArray? = null,
+    /** A.16 #10: set whenever embedding the e-invoice XML into the PDF failed and the plain, unembedded PDF was used instead. */
+    val pdfEinvoiceEmbedWarning: String? = null,
     val isRetroactiveImport: Boolean = false,
     val retroactiveOriginalNumber: String? = null,
     val retroactiveGrossTotal: BigDecimal? = null,
@@ -132,6 +136,7 @@ class InvoiceEditViewModel(
     private val paymentRepository: PaymentRepository,
     private val reminderRepository: ReminderRepository,
     private val templateRepository: InvoiceTemplateRepository,
+    private val settingsRepository: SettingsRepository,
     invoiceId: Long,
 ) : ViewModel() {
 
@@ -328,13 +333,42 @@ class InvoiceEditViewModel(
 
     fun eInvoiceExportHandled() = _uiState.update { it.copy(exportedEInvoiceXml = null) }
 
-    /** §2.4: re-fetches the authoritative stored invoice, same reasoning as [exportEInvoice]. */
+    /**
+     * §2.4: re-fetches the authoritative stored invoice, same reasoning as [exportEInvoice].
+     *
+     * A.16: when e-invoicing is enabled for a finalized, non-imported invoice, embeds the
+     * XRechnung XML into the rendered PDF as a named attachment (`xrechnung.xml` when the
+     * customer has a Leitweg-ID/`BuyerReference`, else `factur-x.xml`) — this is what actually
+     * makes the `eInvoiceEnabled` business-profile setting do something. Any failure building or
+     * embedding that XML (including the as-yet-device-unverified PDF-structure assumptions in
+     * [PdfEmbeddedFileWriter]) falls back to the plain, unembedded PDF rather than risk handing
+     * out a corrupted file (A.16 #10) — [pdfEinvoiceEmbedWarning] surfaces that to the user.
+     */
     private suspend fun generatePdf(): ByteArray? {
         val loaded = invoiceRepository.getWithLineItems(_uiState.value.invoiceId) ?: return null
         val totals = computeInvoiceTotals(loaded.lineItems, loaded.invoice.discountPercent)
         val template = templateRepository.getOrCreateDefault()
         val pages = InvoicePdfLayout.layOut(loaded.invoice, loaded.lineItems, totals, template)
-        return InvoicePdfRenderer.render(pages)
+        val plainPdf = InvoicePdfRenderer.render(pages)
+
+        val invoice = loaded.invoice
+        val business = settingsRepository.getBusinessProfile()
+        if (business?.eInvoiceEnabled != true || invoice.status != InvoiceStatus.FINALIZED || invoice.isRetroactiveImport) {
+            _uiState.update { it.copy(pdfEinvoiceEmbedWarning = null) }
+            return plainPdf
+        }
+        return try {
+            val xml = XRechnungBuilder.build(invoice, loaded.lineItems, totals)
+            val attachmentName = if (invoice.frozenCustomer?.buyerReference?.isNotBlank() == true) "xrechnung.xml" else "factur-x.xml"
+            val embedded = PdfEmbeddedFileWriter.embed(plainPdf, xml.toByteArray(Charsets.UTF_8), attachmentName)
+            _uiState.update { it.copy(pdfEinvoiceEmbedWarning = null) }
+            embedded
+        } catch (e: Exception) {
+            _uiState.update {
+                it.copy(pdfEinvoiceEmbedWarning = "Die E-Rechnung konnte nicht in das PDF eingebettet werden. Es wurde die unveränderte PDF-Datei verwendet.")
+            }
+            plainPdf
+        }
     }
 
     fun exportPdfForSharing() {

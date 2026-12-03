@@ -26,36 +26,50 @@ those as slightly lower-confidence than ones citing a specific file/test.
 
 ## Gaps found during this review (tracked separately)
 
-1. **#72, #76, #79 (A.16)** — the `eInvoiceEnabled` setting is dead: the
+1. ~~**#72, #76, #79 (A.16)** — the `eInvoiceEnabled` setting is dead: the
    normal invoice PDF share/print path never embeds the XRechnung XML into
-   the PDF at all (only a separate "export XML" action exists). → tracked as
-   task **"Embed e-invoice XML into shared/printed invoice PDF (A.16
-   default-on gap)"**.
-2. **#80 (A.16)** — `XRechnungBuilder.build()` doesn't reject a retroactively
-   imported invoice (only checks `status == FINALIZED`, not
-   `isRetroactiveImport`). → same task as above.
-3. **#74 (A.16)** — the seller's tax number is only written as
+   the PDF at all (only a separate "export XML" action exists).~~ **Fixed**
+   by task "Embed e-invoice XML into shared/printed invoice PDF (A.16
+   default-on gap)": `InvoiceEditViewModel.generatePdf()` now builds the
+   XRechnung XML and embeds it via `PdfEmbeddedFileWriter` (a new, tested,
+   pure PDF-incremental-update writer in `core:model`) whenever
+   `eInvoiceEnabled` is on, the invoice is finalized and not a retroactive
+   import. #72 is only *partially* resolved this way — see its own row:
+   real PDF/A-3b and veraPDF conformance remain unverified in this
+   environment.
+2. ~~**#80 (A.16)** — `XRechnungBuilder.build()` doesn't reject a
+   retroactively imported invoice.~~ **Fixed**, same task — `build()` now
+   throws for `isRetroactiveImport`, covered by a new test.
+3. ~~**#74 (A.16)** — the seller's tax number is only written as
    `PartyTaxScheme/CompanyID`, never as the separate `PartyIdentification`
-   with scheme id `BRCO26` the German XRechnung profile expects. → same
-   task as above.
+   with scheme id `BRCO26`.~~ **Fixed**, same task — covered by a new test.
 4. **#26, #64, #61 (A.7 / A.14)** — no draft-vs-finalized distinction exists
    anywhere in `InvoicePdfLayout` (no watermark, bank details always
    printed); `OfferEditViewModel` refuses to render a draft offer PDF at all
    instead of showing the watermarked draft text; `OfferRepository.finish()`
    applies a fixed business-wide default validity period instead of
-   preserving the draft's own original validity span. → tracked as task
-   **"Fix invoice/offer draft PDF handling and offer validity-shift
-   duration"**.
+   preserving the draft's own original validity span. → still tracked as
+   task **"Fix invoice/offer draft PDF handling and offer validity-shift
+   duration"** (not yet started).
 5. **#86 (A.17)**, **#34 (A.8)**, **#39 (A.10)** — fixed directly during this
    review (see commit "Fix three Appendix A gaps found during
    acceptance-criteria review"): `PdfFileSharing` cache now cleared on
    process start; backup restore now refuses a backup with a newer
    `formatVersion`; receiving gained an "Original teilen" action.
 
-None of the gaps bundled into the two follow-up tasks (#1–#4 above) were
-introduced by this review — they were pre-existing deviations in work from
-earlier in the project, surfaced only now by actually walking Appendix A
-item by item.
+None of the gaps above were introduced by this review — they were
+pre-existing deviations in work from earlier in the project, surfaced only
+now by actually walking Appendix A item by item. The e-invoice-embedding
+writer (#1–#3 above) has one documented, unverified risk of its own: it
+assumes a classic (non cross-reference-stream) PDF structure consistent
+with what `android.graphics.pdf.PdfDocument` is believed to emit, but this
+has never been checked against real output from that renderer on an actual
+device, since no Android device/emulator is available in this development
+environment. If that assumption is ever wrong for some PDF, the writer
+throws rather than emit a corrupted file, and `generatePdf()` falls back to
+the plain, unembedded PDF with a visible notice (`pdfEinvoiceEmbedWarning`)
+— this should be spot-checked on a real device before relying on it in
+production.
 
 ---
 
@@ -209,16 +223,16 @@ item by item.
 
 | # | Scenario | Status | Note |
 |---|---|---|---|
-| 72 | Default on: shared PDF contains embedded `factur-x.xml`, passes veraPDF as PDF/A-3b | ❌ Gap | not wired at all — see gap #1/#2 above; veraPDF itself is also unavailable in this environment regardless |
+| 72 | Default on: shared PDF contains embedded `factur-x.xml`, passes veraPDF as PDF/A-3b | ⚠️ Partial | now wired: `InvoiceEditViewModel.generatePdf()` embeds the XRechnung XML via `PdfEmbeddedFileWriter` whenever `eInvoiceEnabled` is on; round-trips against `PdfEmbeddedXmlExtractor` in tests, but real PDF/A-3b conformance and veraPDF validation remain unverified (no such tooling or device in this environment) |
 | 73 | EN16931 schematron + KoSIT validators report 0 errors/warnings for each scenario | ❌ Gap | no veraPDF/EN16931 schematron/KoSIT tooling available in this environment; only structural field coverage is tested (`EInvoiceXmlBuilder`'s own doc comment says so explicitly) |
-| 74 | Kleinunternehmer mapping (category E, rate 0, § 19 UStG reason, BRCO26 seller id) | ❌ Gap | category/rate/reason text exist in `XRechnungBuilder`, but the seller's tax number is only ever written into `PartyTaxScheme/CompanyID`, never as a separate `PartyIdentification` with scheme id `BRCO26` as the German XRechnung profile expects — folded into the e-invoice embedding follow-up task |
+| 74 | Kleinunternehmer mapping (category E, rate 0, § 19 UStG reason, BRCO26 seller id) | ✅ Done | `XRechnungBuilder.party()` now also emits the seller's tax number as a `PartyIdentification` with scheme id `BRCO26` (never for the buyer); tested |
 | 75 | Totals in the XML agree with the printed total to the cent (10% discount case) | ✅ Done | shares `computeInvoiceTotals` with the PDF path by construction |
-| 76 | XRechnung profile: guideline ID, `xrechnung.xml` attachment name, BuyerReference from Leitweg-ID | ❌ Gap | guideline ID/BuyerReference logic exists in `XRechnungBuilder`; the attachment-naming half doesn't apply because nothing is embedded — see gap #1 |
-| 77 | Pure XML export: preview offers share/save; saved file matches the embedded one | ⚠️ Partial | the XML share/save action exists (`InvoiceEditViewModel.exportEInvoice`); "matches the embedded one" is moot until gap #1 is fixed |
+| 76 | XRechnung profile: guideline ID, `xrechnung.xml` attachment name, BuyerReference from Leitweg-ID | ✅ Done | guideline ID/BuyerReference logic exists in `XRechnungBuilder`; `generatePdf()` now names the attachment `xrechnung.xml` when the frozen customer has a `buyerReference`, else `factur-x.xml` |
+| 77 | Pure XML export: preview offers share/save; saved file matches the embedded one | ✅ Done | both `exportEInvoice()` and `generatePdf()`'s embedding call the same `XRechnungBuilder.build()` on the same stored invoice, so they produce identical XML |
 | 78 | Missing-field hint (e.g. customer email) named in the preview; finalizing still possible | ✅ Done | not independently re-verified this pass |
-| 79 | Switch off: shared PDF has no attachment | ⚠️ Partial | trivially true today (nothing is ever attached), but not for the intended reason — see gap #1 |
-| 80 | Not for drafts and imports | ❌ Gap | `XRechnungBuilder.build` checks `status == FINALIZED` but never checks `isRetroactiveImport` — see gap #2 above |
-| 81 | Fallback: on e-invoice failure, plain PDF is shared with a message | ❌ Gap | no such fallback exists because there's no embedding attempt to fall back from yet — see gap #1 |
+| 79 | Switch off: shared PDF has no attachment | ✅ Done | `generatePdf()` checks `business.eInvoiceEnabled` before attempting anything |
+| 80 | Not for drafts and imports | ✅ Done | `XRechnungBuilder.build` now also rejects `isRetroactiveImport`; tested |
+| 81 | Fallback: on e-invoice failure, plain PDF is shared with a message | ✅ Done | `generatePdf()` wraps the build+embed step in try/catch, falls back to the plain PDF and sets `pdfEinvoiceEmbedWarning`, shown in `InvoiceEditScreen` |
 
 ## A.17 Receiving e-invoices (#82–#90)
 
@@ -249,19 +263,25 @@ item by item.
 
 ## Summary
 
-- **81 / 96** marked ✅ Done (several explicitly flagged as "not independently
+- **87 / 96** marked ✅ Done (several explicitly flagged as "not independently
   re-verified this pass" rather than freshly confirmed).
-- **5** marked ⚠️ Partial.
-- **9** marked ❌ Gap: #26, #61, #64 tracked in the "draft PDF handling"
-  follow-up task; #72, #73, #74, #76, #80, #81 tracked in the "embed
-  e-invoice XML" follow-up task (three more — #39, #34, #86 — were found at
-  the same time but small enough to fix directly during this review
-  instead; see above). Two further very small untracked notes on #82's
-  missing IBAN field and #90's missing dedicated XXE test.
+- **4** marked ⚠️ Partial: #27, #28, #82, and now #72 (e-invoice embedding is
+  wired and tested, but real PDF/A-3b/veraPDF conformance is unverifiable
+  here).
+- **4** marked ❌ Gap: #26, #61, #64 tracked in the still-open "draft PDF
+  handling" follow-up task; #73 is an environment limitation (no
+  schematron/KoSIT tooling here), not a code gap. The "embed e-invoice XML"
+  follow-up task's other five items (#72 partially, #74, #76, #80, #81) are
+  now fixed — see "Gaps found during this review" above. Two further very
+  small untracked notes remain on #82's missing IBAN field and #90's missing
+  dedicated XXE test.
 - **1** marked 🔲 Device/manual (#95 — 200% font-scale wrapping on a real
   10"/6" screen), inherently outside what this environment can verify (no
   attached machine this session).
 
-This file should be re-walked once the two tracked follow-up tasks land, and
-again once a real device/printer and the genuine §9.2 shared test file are
-available.
+This file should be re-walked once the remaining tracked follow-up task
+(draft PDF handling) lands, and again once a real device/printer and the
+genuine §9.2 shared test file are available — the e-invoice-embedding
+writer in particular should be spot-checked against a real
+`android.graphics.pdf.PdfDocument` output before relying on it in
+production (see the note at the end of the "Gaps found" section above).

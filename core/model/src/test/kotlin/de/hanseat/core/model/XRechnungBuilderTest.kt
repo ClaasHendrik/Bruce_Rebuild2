@@ -14,6 +14,7 @@ class XRechnungBuilderTest {
     private fun finalizedInvoice(
         isKleinunternehmer: Boolean = false,
         cancelsInvoiceId: Long? = null,
+        isRetroactiveImport: Boolean = false,
     ) = Invoice(
         id = 1,
         customerId = 1,
@@ -32,6 +33,7 @@ class XRechnungBuilderTest {
             isKleinunternehmer = isKleinunternehmer,
         ),
         cancelsInvoiceId = cancelsInvoiceId,
+        isRetroactiveImport = isRetroactiveImport,
     )
 
     private fun sampleLines() = listOf(
@@ -93,6 +95,32 @@ class XRechnungBuilderTest {
             assertEquals("E", category.getElementsByTagNameNS("*", "ID").item(0).textContent)
         }
         assertTrue(xml.contains("§ 19 UStG"))
+    }
+
+    @Test
+    fun `refuses to build for a retroactively imported invoice`() {
+        val invoice = finalizedInvoice(isRetroactiveImport = true)
+        assertThrows(IllegalStateException::class.java) {
+            XRechnungBuilder.build(invoice, sampleLines(), computeInvoiceTotals(sampleLines(), BigDecimal.ZERO))
+        }
+    }
+
+    @Test
+    fun `emits the seller's tax number as a BRCO26 PartyIdentification`() {
+        val invoice = finalizedInvoice()
+        val totals = computeInvoiceTotals(sampleLines(), BigDecimal.ZERO)
+        val xml = XRechnungBuilder.build(invoice, sampleLines(), totals)
+        val root = parseXml(xml)
+
+        val supplierParty = root.getElementsByTagNameNS("*", "AccountingSupplierParty").item(0) as Element
+        val partyIdentification = supplierParty.getElementsByTagNameNS("*", "PartyIdentification")
+        assertEquals(1, partyIdentification.length)
+        val id = (partyIdentification.item(0) as Element).getElementsByTagNameNS("*", "ID").item(0) as Element
+        assertEquals("BRCO26", id.getAttribute("schemeID"))
+        assertEquals("12/345/67890", id.textContent)
+
+        val customerParty = root.getElementsByTagNameNS("*", "AccountingCustomerParty").item(0) as Element
+        assertEquals(0, customerParty.getElementsByTagNameNS("*", "PartyIdentification").length)
     }
 
     @Test
