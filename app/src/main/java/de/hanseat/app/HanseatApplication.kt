@@ -1,6 +1,7 @@
 package de.hanseat.app
 
 import android.app.Application
+import de.hanseat.app.backup.BackupWorker
 
 class HanseatApplication : Application() {
     lateinit var container: AppContainer
@@ -9,5 +10,6 @@ class HanseatApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         container = AppContainer(this)
+        BackupWorker.registerOnce(this)
     }
 }

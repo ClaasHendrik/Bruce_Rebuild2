@@ -49,6 +49,7 @@ fun HomeScreen(
     onOpenCatalog: () -> Unit,
     onOpenPracticeData: () -> Unit,
     onOpenSettings: () -> Unit,
+    onOpenBackup: () -> Unit,
     onOpenKleinunternehmerStatus: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -69,7 +70,7 @@ fun HomeScreen(
         item.invoiceId?.let { onOpenInvoice(it) }
         item.orderId?.let { onOpenOrder(it) }
         item.offerId?.let { onOpenOffer(it) }
-        if (item.kind == HomeToDoKind.BACKUP_NOT_SET_UP || item.kind == HomeToDoKind.BACKUP_FAILED) onOpenSettings()
+        if (item.kind == HomeToDoKind.BACKUP_NOT_SET_UP || item.kind == HomeToDoKind.BACKUP_FAILED) onOpenBackup()
     }
 
     Scaffold { innerPadding ->
@@ -167,6 +168,7 @@ fun HomeScreen(
                     OutlinedButton(onClick = onOpenCatalog) { Text("Katalog") }
                     OutlinedButton(onClick = onOpenPracticeData) { Text("Testdaten") }
                     OutlinedButton(onClick = onOpenSettings) { Text("Einstellungen") }
+                    OutlinedButton(onClick = onOpenBackup) { Text("Datensicherung") }
                 }
             }
         }

@@ -4,4 +4,6 @@
     <cache-path name="pdfs" path="pdfs/" />
     <!-- §2.15: exposes the export log's own folder so it can be shared as a .txt file. -->
     <files-path name="export_log" path="export_log/" />
+    <!-- §2.5: exposes the local backup-history folder so a backup file can be shared directly. -->
+    <files-path name="backups" path="backups/" />
 </paths>

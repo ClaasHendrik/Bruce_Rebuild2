@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import de.hanseat.app.backup.BackupScreen
 import de.hanseat.app.catalog.AttributeCategoriesScreen
 import de.hanseat.app.catalog.AttributeOptionsScreen
 import de.hanseat.app.catalog.CatalogHomeScreen
@@ -55,6 +56,7 @@ object Routes {
     const val SETTINGS = "settings"
     const val KLEINUNTERNEHMER_STATUS = "kleinunternehmer_status"
     const val EXPORT_LOG = "export_log"
+    const val BACKUP = "backup"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
@@ -91,6 +93,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenCatalog = { navController.navigate(Routes.CATALOG) },
                 onOpenPracticeData = { navController.navigate(Routes.PRACTICE_DATA) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                onOpenBackup = { navController.navigate(Routes.BACKUP) },
                 onOpenKleinunternehmerStatus = { navController.navigate(Routes.KLEINUNTERNEHMER_STATUS) },
             )
         }
@@ -219,7 +222,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
         composable(Routes.SETTINGS) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
-                onOpenExportLog = { navController.navigate(Routes.EXPORT_LOG) },
+                onOpenBackup = { navController.navigate(Routes.BACKUP) },
             )
         }
         composable(Routes.KLEINUNTERNEHMER_STATUS) {
@@ -227,6 +230,12 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.EXPORT_LOG) {
             ExportLogScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.BACKUP) {
+            BackupScreen(
+                onBack = { navController.popBackStack() },
+                onOpenExportLog = { navController.navigate(Routes.EXPORT_LOG) },
+            )
         }
     }
 }

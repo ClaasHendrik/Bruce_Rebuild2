@@ -34,6 +34,8 @@ class InvoiceRepository(
     private val customerDao: CustomerDao,
     private val businessProfileDao: BusinessProfileDao,
     private val appSettingsDao: AppSettingsDao,
+    /** §2.5: null in every existing call site/test that doesn't care; see its own doc comment. */
+    private val numberWatermarkStore: NumberSeriesWatermarkStore? = null,
 ) {
     fun observeAll(): Flow<List<Invoice>> = invoiceDao.observeAll().map { it.map { e -> e.toDomain() } }
 
@@ -132,8 +134,14 @@ class InvoiceRepository(
 
         val appSettings = appSettingsDao.get() ?: throw IllegalStateException("App settings row missing")
         val year = today.year
+        val seriesKey = SeriesNumbering.prefix(null, year, appSettings.deviceSeriesLetter)
         val candidates = invoiceDao.numbersForYearSeries(SeriesNumbering.queryPrefix(null, year))
-        val number = SeriesNumbering.nextNumber(null, year, appSettings.deviceSeriesLetter, candidates)
+        // §2.5: fold the persisted watermark in as just another "existing" candidate, so a
+        // restored-from-backup database can never cause a lower number to be reissued.
+        val watermark = numberWatermarkStore?.highWaterMark(seriesKey)
+        val candidatesWithWatermark = if (watermark != null) candidates + (seriesKey + watermark.toString().padStart(3, '0')) else candidates
+        val number = SeriesNumbering.nextNumber(null, year, appSettings.deviceSeriesLetter, candidatesWithWatermark)
+        numberWatermarkStore?.advance(seriesKey, number.takeLastWhile { it.isDigit() }.toInt())
 
         val finalized = entity.copy(
             status = InvoiceStatus.FINALIZED,

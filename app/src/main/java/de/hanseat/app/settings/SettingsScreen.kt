@@ -48,7 +48,7 @@ private fun startPageLabel(page: StartPage): String = when (page) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenExportLog: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenBackup: () -> Unit) {
     val container = LocalAppContainer.current
     val viewModel: SettingsViewModel = viewModel(
         factory = viewModelFactory { initializer { SettingsViewModel(container.settingsRepository) } },
@@ -248,8 +248,8 @@ fun SettingsScreen(onBack: () -> Unit, onOpenExportLog: () -> Unit) {
                 }
             }
             item {
-                TextButton(onClick = onOpenExportLog) {
-                    Text("Export-Protokoll (für Notfälle)", style = MaterialTheme.typography.labelSmall)
+                TextButton(onClick = onOpenBackup) {
+                    Text("Datensicherung")
                 }
             }
         }

@@ -5,6 +5,7 @@ plugins {
 
 dependencies {
     api(project(":core:common"))
+    implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
 }
 

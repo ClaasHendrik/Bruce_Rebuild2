@@ -322,4 +322,48 @@ class InvoiceRepositoryTest {
         val finalized = invoiceRepo.finalize(id, LocalDate.of(2027, 1, 1))
         assertEquals(InvoiceStatus.FINALIZED, finalized.status)
     }
+
+    private class FakeWatermarkStore : NumberSeriesWatermarkStore {
+        private val values = mutableMapOf<String, Int>()
+        override suspend fun highWaterMark(seriesKey: String): Int? = values[seriesKey]
+        override suspend fun advance(seriesKey: String, number: Int) {
+            if (number > (values[seriesKey] ?: 0)) values[seriesKey] = number
+        }
+    }
+
+    @Test
+    fun `a watermark higher than any existing invoice prevents a lower number from being reissued`() = runTest {
+        val watermarkStore = FakeWatermarkStore()
+        val repoWithWatermark = InvoiceRepository(
+            db, db.invoiceDao(), db.invoiceLineItemDao(), db.paymentDao(),
+            db.customerDao(), db.businessProfileDao(), db.appSettingsDao(), watermarkStore,
+        )
+        val seriesKey = de.hanseat.core.model.SeriesNumbering.prefix(null, 2027, 'A')
+        watermarkStore.advance(seriesKey, 50)
+
+        val id = invoiceRepo.saveDraft(
+            Invoice(customerId = customerId, paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14),
+            listOf(sampleLine()),
+        )
+        val finalized = repoWithWatermark.finalize(id, LocalDate.of(2027, 1, 1))
+
+        assertEquals("2027-051", finalized.number)
+    }
+
+    @Test
+    fun `finalizing through a watermark-aware repository advances the watermark for next time`() = runTest {
+        val watermarkStore = FakeWatermarkStore()
+        val repoWithWatermark = InvoiceRepository(
+            db, db.invoiceDao(), db.invoiceLineItemDao(), db.paymentDao(),
+            db.customerDao(), db.businessProfileDao(), db.appSettingsDao(), watermarkStore,
+        )
+        val id = invoiceRepo.saveDraft(
+            Invoice(customerId = customerId, paymentTermsMode = PaymentTermsMode.DUE_IN_DAYS, dueInDays = 14),
+            listOf(sampleLine()),
+        )
+        repoWithWatermark.finalize(id, LocalDate.of(2027, 1, 1))
+
+        val seriesKey = de.hanseat.core.model.SeriesNumbering.prefix(null, 2027, 'A')
+        assertEquals(1, watermarkStore.highWaterMark(seriesKey))
+    }
 }

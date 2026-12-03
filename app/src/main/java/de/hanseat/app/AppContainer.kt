@@ -2,16 +2,21 @@ package de.hanseat.app
 
 import android.content.Context
 import androidx.room.Room
+import de.hanseat.app.backup.BackupManager
+import de.hanseat.app.backup.BackupPasswordStore
+import de.hanseat.app.backup.SharedPreferencesNumberSeriesWatermarkStore
+import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.AttributeCategoryRepository
+import de.hanseat.core.data.BackupRepository
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.HanseatDatabase
 import de.hanseat.core.data.DeliveryNoteRepository
 import de.hanseat.core.data.HomeRepository
-import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.InvoiceRepository
 import de.hanseat.core.data.InvoiceTemplateRepository
 import de.hanseat.core.data.KleinunternehmerStatusRepository
 import de.hanseat.core.data.ListPreferenceRepository
+import de.hanseat.core.data.NumberSeriesWatermarkStore
 import de.hanseat.core.data.OfferRepository
 import de.hanseat.core.data.OrderRepository
 import de.hanseat.core.data.PaymentRepository
@@ -22,6 +27,7 @@ import de.hanseat.core.data.ReceivedInvoiceRepository
 import de.hanseat.core.data.ReminderRepository
 import de.hanseat.core.data.SettingsRepository
 import de.hanseat.core.data.UnitRepository
+import java.io.File
 import kotlinx.coroutines.runBlocking
 
 /**
@@ -29,13 +35,19 @@ import kotlinx.coroutines.runBlocking
  * already in flux during initial scaffolding; revisit if manual wiring becomes painful).
  */
 class AppContainer(context: Context) {
+    private val appContext: Context = context.applicationContext
+
     private val database: HanseatDatabase = Room.databaseBuilder(
-        context.applicationContext,
+        appContext,
         HanseatDatabase::class.java,
         HanseatDatabase.DATABASE_NAME,
     ).build()
 
     val exportLogWriter: ExportLogWriter by lazy { ExportLogWriter(context.applicationContext) }
+
+    val numberSeriesWatermarkStore: NumberSeriesWatermarkStore by lazy {
+        SharedPreferencesNumberSeriesWatermarkStore(context.applicationContext)
+    }
 
     val customerRepository: CustomerRepository by lazy { CustomerRepository(database.customerDao()) }
 
@@ -43,8 +55,28 @@ class AppContainer(context: Context) {
         InvoiceRepository(
             database, database.invoiceDao(), database.invoiceLineItemDao(), database.paymentDao(),
             database.customerDao(), database.businessProfileDao(), database.appSettingsDao(),
+            numberSeriesWatermarkStore,
         )
     }
+
+    val backupRepository: BackupRepository by lazy {
+        BackupRepository(database.invoiceDao(), database.customerDao(), database.businessProfileDao())
+    }
+
+    val backupManager: BackupManager by lazy { BackupManager(appContext, this, exportLogWriter) }
+
+    val backupPasswordStore: BackupPasswordStore by lazy { BackupPasswordStore(appContext) }
+
+    /** §2.5: the raw SQLite file a backup copies/restores — only `BackupManager` should touch this. */
+    fun databaseFile(): File = appContext.getDatabasePath(HanseatDatabase.DATABASE_NAME)
+
+    /** §2.5: forces pending WAL-journal writes into the main file so copying it yields a complete snapshot. */
+    suspend fun checkpointDatabase() {
+        database.openHelper.writableDatabase.execSQL("PRAGMA wal_checkpoint(FULL)")
+    }
+
+    /** §2.5: must be called before the database file is replaced by a restore. */
+    fun closeDatabaseForRestore() = database.close()
 
     val paymentRepository: PaymentRepository by lazy { PaymentRepository(database.paymentDao()) }
 
