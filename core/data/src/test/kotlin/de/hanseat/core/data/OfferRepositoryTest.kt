@@ -90,6 +90,16 @@ class OfferRepositoryTest {
     }
 
     @Test
+    fun `finishing a draft with its own intended validity span shifts that span onto the finish date`() = runTest {
+        val draft = draftOffer().copy(offerDate = LocalDate.of(2027, 3, 1), validUntil = LocalDate.of(2027, 3, 31))
+        val id = offerRepo.saveDraft(draft, listOf(sampleLine()))
+        val finished = offerRepo.finish(id, LocalDate.of(2027, 3, 5))
+
+        assertEquals(LocalDate.of(2027, 3, 5), finished.offerDate)
+        assertEquals(LocalDate.of(2027, 4, 4), finished.validUntil)
+    }
+
+    @Test
     fun `a finished offer is no longer a draft and cannot be edited or deleted`() = runTest {
         val id = offerRepo.saveDraft(draftOffer(), listOf(sampleLine()))
         offerRepo.finish(id, LocalDate.of(2027, 1, 1))

@@ -35,10 +35,9 @@ object OfferPdfLayout {
         TemplateTableColumn.LINE_TOTAL -> "Betrag"
     }
 
+    /** A.14 #64: a DRAFT offer may also be laid out — watermarked, with no offer number or validity date yet. */
     fun layOut(offer: Offer, lineItems: List<OfferLineItem>, customer: Customer, business: BusinessProfile, totals: InvoiceTotals): List<PdfPageLayout> {
-        if (offer.status == OfferStatus.DRAFT) {
-            throw IllegalStateException("Offer ${offer.id} is still a draft and has no offer number yet")
-        }
+        val isDraft = offer.status == OfferStatus.DRAFT
 
         val headerLines = mutableListOf(
             PdfTextInstruction("Angebot", xMm = 130.0, yMm = 50.0, widthMm = null, alignment = TextAlignment.START, bold = true, fontSizePt = TITLE_FONT_SIZE),
@@ -55,6 +54,12 @@ object OfferPdfLayout {
         )
         offer.validUntil?.let {
             headerLines += PdfTextInstruction("Gültig bis: $it", xMm = 130.0, yMm = 74.0, widthMm = null, alignment = TextAlignment.START)
+        }
+        if (isDraft) {
+            headerLines += PdfTextInstruction(
+                "Angebotsentwurf – kein gültiges Angebot", xMm = 15.0, yMm = 8.0, widthMm = PAGE_WIDTH_MM - 30.0,
+                alignment = TextAlignment.START, bold = true, fontSizePt = 14f,
+            )
         }
         if (offer.introText.isNotBlank()) {
             offer.introText.lines().forEachIndexed { index, line ->

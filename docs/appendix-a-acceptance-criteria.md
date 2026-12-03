@@ -43,14 +43,19 @@ those as slightly lower-confidence than ones citing a specific file/test.
 3. ~~**#74 (A.16)** — the seller's tax number is only written as
    `PartyTaxScheme/CompanyID`, never as the separate `PartyIdentification`
    with scheme id `BRCO26`.~~ **Fixed**, same task — covered by a new test.
-4. **#26, #64, #61 (A.7 / A.14)** — no draft-vs-finalized distinction exists
-   anywhere in `InvoicePdfLayout` (no watermark, bank details always
+4. ~~**#26, #64, #61 (A.7 / A.14)** — no draft-vs-finalized distinction
+   exists anywhere in `InvoicePdfLayout` (no watermark, bank details always
    printed); `OfferEditViewModel` refuses to render a draft offer PDF at all
    instead of showing the watermarked draft text; `OfferRepository.finish()`
    applies a fixed business-wide default validity period instead of
-   preserving the draft's own original validity span. → still tracked as
-   task **"Fix invoice/offer draft PDF handling and offer validity-shift
-   duration"** (not yet started).
+   preserving the draft's own original validity span.~~ **Fixed** by task
+   "Fix invoice/offer draft PDF handling and offer validity-shift duration":
+   both `InvoicePdfLayout` and `OfferPdfLayout` now render a watermarked
+   draft preview (no bank details); a draft invoice preview uses a
+   throwaway live-profile snapshot since it has no frozen one yet; a draft
+   offer now has its own editable "Gültigkeitsdauer (Tage)", and
+   `OfferRepository.finish()` shifts that span onto the finish date instead
+   of always applying the business-wide default.
 5. **#86 (A.17)**, **#34 (A.8)**, **#39 (A.10)** — fixed directly during this
    review (see commit "Fix three Appendix A gaps found during
    acceptance-criteria review"): `PdfFileSharing` cache now cleared on
@@ -132,7 +137,7 @@ production.
 
 | # | Scenario | Status | Note |
 |---|---|---|---|
-| 26 | Full-layout & overlay templates; draft watermark; bank details omitted on draft | ❌ Gap | `InvoicePdfLayout` has no draft/finalized distinction at all today — see gap #3 above |
+| 26 | Full-layout & overlay templates; draft watermark; bank details omitted on draft | ✅ Done | `InvoicePdfLayout.layOut` now also accepts a DRAFT invoice, drawing an "ENTWURF" watermark and omitting bank details; `InvoiceEditViewModel.generatePdf()` supplies a throwaway live-profile snapshot for the preview since a draft has no frozen snapshot yet; tested |
 | 27 | Calibrate template against a reference photo | ⚠️ Partial | calibration storage exists; verifying it against a real printed photo needs a device (🔲) |
 | 28 | Share, print, save-as-file all succeed from a finalized invoice | ⚠️ Partial | the three actions exist and compile; the physical print/viewer check is 🔲 |
 
@@ -202,10 +207,10 @@ production.
 | # | Scenario | Status | Note |
 |---|---|---|---|
 | 60 | Number on finishing; deleted draft leaves no gap | ✅ Done | |
-| 61 | Validity shift preserves the draft's original validity span | ❌ Gap | `OfferRepository.finish()` applies a fixed business-wide default instead — see gap #3 above |
+| 61 | Validity shift preserves the draft's original validity span | ✅ Done | the user now sets an intended "Gültigkeitsdauer (Tage)" on a draft, stored as its own `offerDate`→`validUntil` span; `OfferRepository.finish()` shifts that same span onto the finish date instead of always applying the business default; tested |
 | 62 | Convert to invoice; re-convert opens the same invoice | ✅ Done | |
 | 63 | Rejected offer can't convert | ✅ Done | |
-| 64 | Finished offer PDF shows "gültig bis"; draft shows watermark text, no bank details | ❌ Gap | a draft offer PDF is refused outright today instead of rendered with the watermark — see gap #3 above |
+| 64 | Finished offer PDF shows "gültig bis"; draft shows watermark text, no bank details | ✅ Done | `OfferPdfLayout.layOut` now also renders a draft, with an "Angebotsentwurf" watermark and no "Gültig bis" line (bank details were never printed in this layout at all, draft or finished); `OfferEditViewModel`/`OfferEditScreen` expose this as "Entwurf als PDF teilen"/"Entwurf drucken"; tested |
 
 ## A.15 Orders, delivery notes, dunning (#65–#71)
 
@@ -263,25 +268,29 @@ production.
 
 ## Summary
 
-- **87 / 96** marked ✅ Done (several explicitly flagged as "not independently
+- **90 / 96** marked ✅ Done (several explicitly flagged as "not independently
   re-verified this pass" rather than freshly confirmed).
-- **4** marked ⚠️ Partial: #27, #28, #82, and now #72 (e-invoice embedding is
+- **4** marked ⚠️ Partial: #27, #28, #82, and #72 (e-invoice embedding is
   wired and tested, but real PDF/A-3b/veraPDF conformance is unverifiable
   here).
-- **4** marked ❌ Gap: #26, #61, #64 tracked in the still-open "draft PDF
-  handling" follow-up task; #73 is an environment limitation (no
-  schematron/KoSIT tooling here), not a code gap. The "embed e-invoice XML"
-  follow-up task's other five items (#72 partially, #74, #76, #80, #81) are
-  now fixed — see "Gaps found during this review" above. Two further very
-  small untracked notes remain on #82's missing IBAN field and #90's missing
-  dedicated XXE test.
+- **1** marked ❌ Gap: #73, an environment limitation (no schematron/KoSIT
+  tooling available here), not a code gap. Both follow-up tasks opened
+  during this review ("embed e-invoice XML" and "draft PDF handling") are
+  now fully landed — see "Gaps found during this review" above. Two further
+  very small untracked notes remain on #82's missing IBAN field and #90's
+  missing dedicated XXE test.
 - **1** marked 🔲 Device/manual (#95 — 200% font-scale wrapping on a real
   10"/6" screen), inherently outside what this environment can verify (no
   attached machine this session).
 
-This file should be re-walked once the remaining tracked follow-up task
-(draft PDF handling) lands, and again once a real device/printer and the
-genuine §9.2 shared test file are available — the e-invoice-embedding
-writer in particular should be spot-checked against a real
-`android.graphics.pdf.PdfDocument` output before relying on it in
-production (see the note at the end of the "Gaps found" section above).
+Both follow-up tasks opened during this review have now landed. What
+remains outside this environment's reach: real PDF/A-3b/veraPDF/EN16931
+schematron/KoSIT validator runs (#72, #73), 200% font-scale wrapping on a
+real screen (#95), and — most importantly — a spot-check of the new
+e-invoice-embedding `PdfEmbeddedFileWriter` against a real
+`android.graphics.pdf.PdfDocument` output on an actual device, since its
+PDF-structure assumptions have only ever been exercised against its own
+round-trip tests here, never against the real renderer (see the note at
+the end of the "Gaps found" section above). This file should be re-walked
+once a real device/printer and the genuine §9.2 shared test file are
+available.

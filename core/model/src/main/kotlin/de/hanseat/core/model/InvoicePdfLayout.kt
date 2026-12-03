@@ -46,8 +46,17 @@ object InvoicePdfLayout {
     private const val TITLE_FONT_SIZE = 16f
     private const val DEFAULT_TOTALS_X_MM = 130.0
 
+    /**
+     * A.7 #26: a DRAFT invoice may also be laid out — as a preview before finalizing — but is
+     * watermarked and never shows bank details, since nothing is legally binding yet. The caller
+     * is responsible for populating [Invoice.frozenCustomer]/[Invoice.frozenBusiness] with a
+     * preview-only snapshot of the *live* customer/business profile for a draft (see
+     * [Customer.toFrozenSnapshot]/[BusinessProfile.toFrozenSnapshot]), since a draft has no real
+     * frozen snapshot of its own yet.
+     */
     fun layOut(invoice: Invoice, lineItems: List<InvoiceLineItem>, totals: InvoiceTotals, template: InvoiceTemplate): List<PdfPageLayout> {
-        if (invoice.status != InvoiceStatus.FINALIZED) {
+        val isDraft = invoice.status == InvoiceStatus.DRAFT
+        if (!isDraft && invoice.status != InvoiceStatus.FINALIZED) {
             throw IllegalStateException("Invoice ${invoice.id} is not finalized and cannot be rendered as a PDF")
         }
         // T9 / § 33 UStDV: a Kleinbetragsrechnung may have no recipient at all.
@@ -58,10 +67,11 @@ object InvoicePdfLayout {
         val business = invoice.frozenBusiness
             ?: throw IllegalStateException("Invoice ${invoice.id} has no frozen business snapshot")
 
-        val calibratedInstructions = fieldInstructions(template, fieldLines(invoice, customer, business, totals))
+        val calibratedInstructions = fieldInstructions(template, fieldLines(invoice, customer, business, totals, omitBankDetails = isDraft))
         val fixedTotals = if (template.layoutMode == TemplateLayoutMode.OVERLAY) fixedTotalsInstructions(template, totals) else emptyList()
         val headerInstructions = calibratedInstructions + fixedTotals +
-            if (template.layoutMode == TemplateLayoutMode.FULL_LAYOUT) staticLabelInstructions(business) else emptyList()
+            (if (template.layoutMode == TemplateLayoutMode.FULL_LAYOUT) staticLabelInstructions(business) else emptyList()) +
+            (if (isDraft) draftWatermarkInstructions() else emptyList())
 
         val anchor = template.tableAnchor ?: FieldPosition(xMm = 15.0, yMm = 120.0)
         val columns = template.tableColumns.ifEmpty { defaultColumns() }
@@ -178,8 +188,22 @@ object InvoicePdfLayout {
 
     private data class FieldLines(val field: TemplateField, val lines: List<String>)
 
+    /** A.7 #26: a draft preview never shows bank details, since nothing is legally binding yet. */
+    private fun draftWatermarkInstructions(): List<PdfTextInstruction> = listOf(
+        PdfTextInstruction(
+            "ENTWURF – keine gültige Rechnung", xMm = 15.0, yMm = 8.0, widthMm = PAGE_WIDTH_MM - 30.0,
+            alignment = TextAlignment.START, bold = true, fontSizePt = 14f,
+        ),
+    )
+
     /** Every field here goes through the generic calibrated-position mechanism, in both modes. */
-    private fun fieldLines(invoice: Invoice, customer: FrozenCustomerSnapshot?, business: FrozenBusinessSnapshot, totals: InvoiceTotals): List<FieldLines> {
+    private fun fieldLines(
+        invoice: Invoice,
+        customer: FrozenCustomerSnapshot?,
+        business: FrozenBusinessSnapshot,
+        totals: InvoiceTotals,
+        omitBankDetails: Boolean = false,
+    ): List<FieldLines> {
         val dueDate = invoiceDueDate(invoice)
         val paymentTermsText = when (invoice.paymentTermsMode) {
             PaymentTermsMode.IMMEDIATE -> "Sofort fällig."
@@ -187,7 +211,7 @@ object InvoicePdfLayout {
             PaymentTermsMode.CASH_ON_DELIVERY -> "Bar bei Lieferung bezahlt."
             PaymentTermsMode.DUE_IN_DAYS -> "Zahlbar bis $dueDate."
         }
-        val bankLines = if (!business.iban.isNullOrBlank()) {
+        val bankLines = if (!omitBankDetails && !business.iban.isNullOrBlank()) {
             listOfNotNull(
                 "IBAN: ${business.iban}",
                 business.bic?.takeIf { it.isNotBlank() }?.let { "BIC: $it" },

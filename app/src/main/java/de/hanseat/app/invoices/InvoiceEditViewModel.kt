@@ -27,6 +27,7 @@ import de.hanseat.core.model.computeInvoiceTotals
 import de.hanseat.core.model.derivePaymentStatus
 import de.hanseat.core.model.invoiceDueDate
 import de.hanseat.core.model.openAmount
+import de.hanseat.core.model.toFrozenSnapshot
 import java.math.BigDecimal
 import java.time.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -343,16 +344,30 @@ class InvoiceEditViewModel(
      * embedding that XML (including the as-yet-device-unverified PDF-structure assumptions in
      * [PdfEmbeddedFileWriter]) falls back to the plain, unembedded PDF rather than risk handing
      * out a corrupted file (A.16 #10) — [pdfEinvoiceEmbedWarning] surfaces that to the user.
+     *
+     * A.7 #26: a DRAFT invoice has no frozen snapshot of its own yet, so it's previewed with a
+     * throwaway snapshot of the *live* customer/business profile, never persisted and never
+     * e-invoice-embedded (that only ever happens once finalized).
      */
     private suspend fun generatePdf(): ByteArray? {
         val loaded = invoiceRepository.getWithLineItems(_uiState.value.invoiceId) ?: return null
         val totals = computeInvoiceTotals(loaded.lineItems, loaded.invoice.discountPercent)
         val template = templateRepository.getOrCreateDefault()
-        val pages = InvoicePdfLayout.layOut(loaded.invoice, loaded.lineItems, totals, template)
+        val business = settingsRepository.getBusinessProfile()
+
+        val invoiceForLayout = if (loaded.invoice.status == InvoiceStatus.DRAFT) {
+            val previewCustomer = loaded.invoice.customerId?.let { customerRepository.getById(it) }
+            loaded.invoice.copy(
+                frozenCustomer = previewCustomer?.toFrozenSnapshot(),
+                frozenBusiness = business?.toFrozenSnapshot(),
+            )
+        } else {
+            loaded.invoice
+        }
+        val pages = InvoicePdfLayout.layOut(invoiceForLayout, loaded.lineItems, totals, template)
         val plainPdf = InvoicePdfRenderer.render(pages)
 
         val invoice = loaded.invoice
-        val business = settingsRepository.getBusinessProfile()
         if (business?.eInvoiceEnabled != true || invoice.status != InvoiceStatus.FINALIZED || invoice.isRetroactiveImport) {
             _uiState.update { it.copy(pdfEinvoiceEmbedWarning = null) }
             return plainPdf

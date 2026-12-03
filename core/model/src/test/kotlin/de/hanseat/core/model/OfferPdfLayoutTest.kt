@@ -3,7 +3,6 @@ package de.hanseat.core.model
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -30,11 +29,27 @@ class OfferPdfLayoutTest {
     }
 
     @Test
-    fun `refuses to lay out a draft offer, which has no offer number yet`() {
+    fun `a draft offer renders with the draft watermark and no validity date`() {
         val draft = Offer(customerId = 1)
-        assertThrows(IllegalStateException::class.java) {
-            OfferPdfLayout.layOut(draft, lineItems(1), customer(), business(), computeInvoiceTotalsFor(lineItems(1)))
-        }
+        val lines = lineItems(1)
+        val totals = computeInvoiceTotalsFor(lines)
+        val pages = OfferPdfLayout.layOut(draft, lines, customer(), business(), totals)
+
+        val allText = pages.single().textInstructions.map { it.text }
+        assertTrue(allText.any { it.contains("Angebotsentwurf") })
+        assertTrue(allText.none { it.startsWith("Gültig bis:") })
+    }
+
+    @Test
+    fun `a finished offer shows no draft watermark`() {
+        val offer = finishedOffer()
+        val lines = lineItems(1)
+        val totals = computeInvoiceTotalsFor(lines)
+        val pages = OfferPdfLayout.layOut(offer, lines, customer(), business(), totals)
+
+        val allText = pages.single().textInstructions.map { it.text }
+        assertTrue(allText.none { it.contains("Angebotsentwurf") })
+        assertTrue(allText.any { it.startsWith("Gültig bis:") })
     }
 
     @Test

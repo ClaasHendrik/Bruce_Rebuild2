@@ -73,7 +73,8 @@ fun OfferEditScreen(offerId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
     }
     LaunchedEffect(uiState.exportedPdfForSharing) {
         uiState.exportedPdfForSharing?.let { bytes ->
-            val uri = PdfFileSharing.writeToCache(context, bytes, "${uiState.number}.pdf")
+            val label = uiState.number ?: "Angebotsentwurf"
+            val uri = PdfFileSharing.writeToCache(context, bytes, "$label.pdf")
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
@@ -85,8 +86,9 @@ fun OfferEditScreen(offerId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
     }
     LaunchedEffect(uiState.exportedPdfForPrinting) {
         uiState.exportedPdfForPrinting?.let { bytes ->
+            val label = uiState.number ?: "Angebotsentwurf"
             val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-            printManager.print(uiState.number ?: "Angebot", PdfPrintDocumentAdapter(bytes, uiState.number ?: "Angebot"), null)
+            printManager.print(label, PdfPrintDocumentAdapter(bytes, label), null)
             viewModel.pdfPrintHandled()
         }
     }
@@ -117,8 +119,19 @@ fun OfferEditScreen(offerId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
                 val label = statusLabel(uiState.status) + if (uiState.isExpired) " (abgelaufen)" else ""
                 Text("Status: $label", style = MaterialTheme.typography.labelLarge)
             }
-            uiState.validUntil?.let { validUntil ->
-                item { Text("Gültig bis: $validUntil", style = MaterialTheme.typography.bodySmall) }
+            if (editable) {
+                item {
+                    OutlinedTextField(
+                        value = uiState.validityDaysInput,
+                        onValueChange = viewModel::onValidityDaysInputChange,
+                        label = { Text("Gültigkeitsdauer (Tage)") },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+            } else {
+                uiState.validUntil?.let { validUntil ->
+                    item { Text("Gültig bis: $validUntil", style = MaterialTheme.typography.bodySmall) }
+                }
             }
 
             item {
@@ -297,15 +310,16 @@ fun OfferEditScreen(offerId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
                 }
             }
 
-            if (uiState.status != OfferStatus.DRAFT) {
+            if (offerId != 0L) {
                 item { HorizontalDivider() }
                 item {
+                    val isDraft = uiState.status == OfferStatus.DRAFT
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         OutlinedButton(onClick = viewModel::exportPdfForSharing, modifier = Modifier.weight(1f)) {
-                            Text("PDF teilen")
+                            Text(if (isDraft) "Entwurf als PDF teilen" else "PDF teilen")
                         }
                         OutlinedButton(onClick = viewModel::exportPdfForPrinting, modifier = Modifier.weight(1f)) {
-                            Text("PDF drucken")
+                            Text(if (isDraft) "Entwurf drucken" else "PDF drucken")
                         }
                     }
                 }

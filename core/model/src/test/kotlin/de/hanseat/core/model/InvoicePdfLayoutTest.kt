@@ -38,11 +38,43 @@ class InvoicePdfLayoutTest {
     }
 
     @Test
-    fun `refuses to lay out a non-finalized invoice`() {
+    fun `refuses to lay out a cancelled invoice`() {
+        val cancelled = finalizedInvoice().copy(status = InvoiceStatus.CANCELLED)
+        assertThrows(IllegalStateException::class.java) {
+            InvoicePdfLayout.layOut(cancelled, lineItems(1), computeInvoiceTotals(lineItems(1), BigDecimal.ZERO), InvoicePdfLayout.defaultFullLayoutTemplate())
+        }
+    }
+
+    @Test
+    fun `refuses a draft with no snapshot provided by the caller`() {
         val draft = Invoice(customerId = 1)
         assertThrows(IllegalStateException::class.java) {
             InvoicePdfLayout.layOut(draft, lineItems(1), computeInvoiceTotals(lineItems(1), BigDecimal.ZERO), InvoicePdfLayout.defaultFullLayoutTemplate())
         }
+    }
+
+    @Test
+    fun `a draft preview shows the watermark and omits bank details`() {
+        val draft = finalizedInvoice().copy(status = InvoiceStatus.DRAFT, number = null)
+        val lines = lineItems(2)
+        val totals = computeInvoiceTotals(lines, BigDecimal.ZERO)
+        val pages = InvoicePdfLayout.layOut(draft, lines, totals, InvoicePdfLayout.defaultFullLayoutTemplate())
+
+        val allText = pages[0].textInstructions.map { it.text }
+        assertTrue(allText.any { it.contains("ENTWURF") })
+        assertTrue(allText.none { it.contains("IBAN") })
+    }
+
+    @Test
+    fun `a finalized invoice preview shows no watermark and keeps bank details`() {
+        val invoice = finalizedInvoice()
+        val lines = lineItems(2)
+        val totals = computeInvoiceTotals(lines, BigDecimal.ZERO)
+        val pages = InvoicePdfLayout.layOut(invoice, lines, totals, InvoicePdfLayout.defaultFullLayoutTemplate())
+
+        val allText = pages[0].textInstructions.map { it.text }
+        assertTrue(allText.none { it.contains("ENTWURF") })
+        assertTrue(allText.any { it.contains("IBAN") })
     }
 
     @Test

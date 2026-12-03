@@ -13,6 +13,7 @@ import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.SeriesNumbering
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
@@ -65,7 +66,15 @@ class OfferRepository(
         offerDao.delete(existing)
     }
 
-    /** §2.10: assigns the AN-YYYY-NNN number and sets validity from the business's default. */
+    /**
+     * §2.10 / A.14 #61: assigns the AN-YYYY-NNN number and sets validity on [today]. A draft that
+     * already carries its own intended `validUntil` (set by the user before finishing, as an
+     * `offerDate` -> `validUntil` span) keeps that same span shifted onto the finish date, rather
+     * than always applying the business-wide default from scratch — e.g. a draft dated 01.03,
+     * valid until 31.03 (a 30-day span), finished on 05.03 becomes valid until 04.04, not
+     * 05.03 + the default. Only a draft with no intended `validUntil` of its own falls back to
+     * the business default.
+     */
     suspend fun finish(offerId: Long, today: LocalDate = LocalDate.now()): Offer = db.withTransaction {
         val entity = offerDao.getById(offerId) ?: throw IllegalArgumentException("Offer $offerId not found")
         if (entity.status != OfferStatus.DRAFT) throw OfferNotDraftException(offerId)
@@ -76,11 +85,14 @@ class OfferRepository(
         val candidates = offerDao.numbersForYearSeries(SeriesNumbering.queryPrefix(SERIES_TAG, year))
         val number = SeriesNumbering.nextNumber(SERIES_TAG, year, appSettings.deviceSeriesLetter, candidates)
 
+        val validityDays = entity.validUntil?.let { ChronoUnit.DAYS.between(entity.offerDate, it) }
+            ?: business.offerDefaultValidityDays.toLong()
+
         val finished = entity.copy(
             status = OfferStatus.FINISHED,
             number = number,
             offerDate = today,
-            validUntil = today.plusDays(business.offerDefaultValidityDays.toLong()),
+            validUntil = today.plusDays(validityDays),
         )
         offerDao.update(finished)
         finished.toDomain()

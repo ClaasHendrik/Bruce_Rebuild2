@@ -18,6 +18,7 @@ import de.hanseat.core.model.TaxRate
 import de.hanseat.core.model.computeInvoiceTotals
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.temporal.ChronoUnit
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -79,6 +80,8 @@ data class OfferEditUiState(
     val introText: String = "",
     val closingText: String = "",
     val internalNotes: String = "",
+    /** A.14 #61: the draft's own intended validity span (days from [offerDate]); preserved by [OfferRepository.finish] onto the finish date instead of always applying the business default. */
+    val validityDaysInput: String = "",
     val lineItems: List<OfferLineItemInput> = listOf(OfferLineItemInput()),
     val convertedToInvoiceId: Long? = null,
     /** Set only right after [OfferEditViewModel.convertToInvoice] runs, to trigger navigation once. */
@@ -121,14 +124,21 @@ class OfferEditViewModel(
             }
         }
         if (offerId == 0L) {
-            _uiState.update { it.copy(isLoading = false) }
+            viewModelScope.launch {
+                val defaultDays = settingsRepository.getBusinessProfile()?.offerDefaultValidityDays ?: 30
+                _uiState.update { it.copy(isLoading = false, validityDaysInput = defaultDays.toString()) }
+            }
         } else {
             viewModelScope.launch {
                 val loaded = offerRepository.getWithLineItems(offerId)
+                val defaultDays = settingsRepository.getBusinessProfile()?.offerDefaultValidityDays ?: 30
                 _uiState.update { state ->
                     if (loaded == null) {
                         state.copy(isLoading = false)
                     } else {
+                        val validityDays = loaded.offer.validUntil?.let {
+                            ChronoUnit.DAYS.between(loaded.offer.offerDate, it)
+                        } ?: defaultDays.toLong()
                         state.copy(
                             customerId = loaded.offer.customerId,
                             status = loaded.offer.status,
@@ -138,6 +148,7 @@ class OfferEditViewModel(
                             introText = loaded.offer.introText,
                             closingText = loaded.offer.closingText,
                             internalNotes = loaded.offer.internalNotes,
+                            validityDaysInput = validityDays.toString(),
                             lineItems = loaded.lineItems.sortedBy { it.displayOrder }.map { it.toInput() }
                                 .ifEmpty { listOf(OfferLineItemInput()) },
                             convertedToInvoiceId = loaded.offer.convertedToInvoiceId,
@@ -153,6 +164,7 @@ class OfferEditViewModel(
     fun onIntroTextChange(value: String) = _uiState.update { it.copy(introText = value) }
     fun onClosingTextChange(value: String) = _uiState.update { it.copy(closingText = value) }
     fun onNotesChange(value: String) = _uiState.update { it.copy(internalNotes = value) }
+    fun onValidityDaysInputChange(value: String) = _uiState.update { it.copy(validityDaysInput = value) }
 
     fun addLineItem() = _uiState.update { it.copy(lineItems = it.lineItems + OfferLineItemInput()) }
 
@@ -180,6 +192,7 @@ class OfferEditViewModel(
                 customerId = customerId,
                 status = OfferStatus.DRAFT,
                 offerDate = state.offerDate,
+                validUntil = state.offerDate.plusDays(state.validityDaysInput.toLongOrNull() ?: 30L),
                 introText = state.introText,
                 closingText = state.closingText,
                 internalNotes = state.internalNotes,
@@ -251,10 +264,13 @@ class OfferEditViewModel(
         }
     }
 
-    /** T11: re-fetches the authoritative stored offer, same reasoning as the invoice/e-invoice exports. */
+    /**
+     * T11: re-fetches the authoritative stored offer, same reasoning as the invoice/e-invoice
+     * exports. A.14 #64: also renders a watermarked preview for a still-unfinished draft, via
+     * [OfferPdfLayout]'s own draft branch, rather than refusing outright.
+     */
     private suspend fun generatePdf(): ByteArray? {
         val loaded = offerRepository.getWithLineItems(_uiState.value.offerId) ?: return null
-        if (loaded.offer.status == OfferStatus.DRAFT) return null
         val customer = customerRepository.getById(loaded.offer.customerId) ?: return null
         val business = settingsRepository.getBusinessProfile() ?: return null
         val totals = computeInvoiceTotals(

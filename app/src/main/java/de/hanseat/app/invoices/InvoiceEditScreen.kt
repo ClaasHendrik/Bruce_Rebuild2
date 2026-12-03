@@ -122,26 +122,24 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
     }
     LaunchedEffect(uiState.exportedPdfForSharing) {
         uiState.exportedPdfForSharing?.let { bytes ->
-            val uri = PdfFileSharing.writeToCache(context, bytes, "${uiState.number}.pdf")
+            val label = uiState.number ?: "Rechnungsentwurf"
+            val uri = PdfFileSharing.writeToCache(context, bytes, "$label.pdf")
             val sendIntent = Intent(Intent.ACTION_SEND).apply {
                 type = "application/pdf"
                 putExtra(Intent.EXTRA_STREAM, uri)
                 addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
             }
             context.startActivity(Intent.createChooser(sendIntent, "Rechnung senden"))
-            container.exportLogWriter.append(action = "pdf_share", detail = "Rechnung ${uiState.number}", fileBytes = bytes)
+            container.exportLogWriter.append(action = "pdf_share", detail = "Rechnung $label", fileBytes = bytes)
             viewModel.pdfShareHandled()
         }
     }
     LaunchedEffect(uiState.exportedPdfForPrinting) {
         uiState.exportedPdfForPrinting?.let { bytes ->
+            val label = uiState.number ?: "Rechnungsentwurf"
             val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
-            printManager.print(
-                uiState.number ?: "Rechnung",
-                PdfPrintDocumentAdapter(bytes, uiState.number ?: "Rechnung"),
-                null,
-            )
-            container.exportLogWriter.append(action = "pdf_print", detail = "Rechnung ${uiState.number}", fileBytes = bytes)
+            printManager.print(label, PdfPrintDocumentAdapter(bytes, label), null)
+            container.exportLogWriter.append(action = "pdf_print", detail = "Rechnung $label", fileBytes = bytes)
             viewModel.pdfPrintHandled()
         }
     }
@@ -351,6 +349,16 @@ fun InvoiceEditScreen(invoiceId: Long, onDone: () -> Unit, onOpenInvoice: (Long)
                     item {
                         OutlinedButton(onClick = viewModel::deleteDraft, modifier = Modifier.fillMaxWidth()) {
                             Text("Entwurf löschen")
+                        }
+                    }
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = viewModel::exportPdfForSharing, modifier = Modifier.weight(1f)) {
+                                Text("Entwurf als PDF teilen")
+                            }
+                            OutlinedButton(onClick = viewModel::exportPdfForPrinting, modifier = Modifier.weight(1f)) {
+                                Text("Entwurf drucken")
+                            }
                         }
                     }
                 }
