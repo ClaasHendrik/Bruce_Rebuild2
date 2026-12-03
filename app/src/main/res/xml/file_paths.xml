@@ -10,4 +10,6 @@
     <files-path name="export_log" path="export_log/" />
     <!-- §2.5: exposes the local backup-history folder so a backup file can be shared directly. -->
     <files-path name="backups" path="backups/" />
+    <!-- §2.14 / A.17: exposes the stored originals of received e-invoices so "Original teilen" can hand one out unchanged. -->
+    <files-path name="e_invoices" path="e_invoices/" />
 </paths>

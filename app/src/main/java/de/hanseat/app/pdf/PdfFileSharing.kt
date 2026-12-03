@@ -13,4 +13,9 @@ object PdfFileSharing {
         file.writeBytes(bytes)
         return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
     }
+
+    /** §A.10: these are share/print scratch copies, not a source of truth — never let one outlive the process that made it. */
+    fun clearCache(context: Context) {
+        File(context.cacheDir, "pdfs").deleteRecursively()
+    }
 }

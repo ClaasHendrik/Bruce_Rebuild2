@@ -22,6 +22,7 @@ class WrongBackupPasswordException : RuntimeException("falsches Passwort oder be
 class BackupRequiresPasswordException : RuntimeException("diese Sicherung ist verschlüsselt — ein Passwort wird benötigt")
 class BackupMissingDatabaseException : RuntimeException("Sicherung enthält keine Datenbank")
 class BackupMissingManifestException : RuntimeException("Sicherung enthält kein manifest.json")
+class BackupTooNewException : RuntimeException("diese Sicherung wurde mit einer neueren App-Version erstellt — bitte die App zuerst aktualisieren")
 
 /**
  * §2.5: orchestrates a full backup/restore cycle — the raw database file (checkpointed first so
@@ -68,6 +69,7 @@ class BackupManager(
         val entries = SafeZip.extractEntries(zipBytes, maxDecompressedBytes)
         val manifestJson = entries["manifest.json"]?.toString(Charsets.UTF_8) ?: throw BackupMissingManifestException()
         val manifest = BackupManifest.fromJson(manifestJson)
+        if (manifest.formatVersion > BackupManifest.CURRENT_FORMAT_VERSION) throw BackupTooNewException()
         val comparison = appContainer.backupRepository.compareToCurrent(manifest)
         return RestorePreview(manifest, comparison, zipBytes)
     }

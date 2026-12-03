@@ -2,6 +2,7 @@ package de.hanseat.app.received
 
 import android.content.Context
 import android.net.Uri
+import androidx.core.content.FileProvider
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import de.hanseat.app.exportlog.ExportLogWriter
@@ -20,6 +21,8 @@ import kotlinx.coroutines.launch
 data class ReceivedInvoiceListUiState(
     val invoices: List<ReceivedInvoice> = emptyList(),
     val errorMessage: String? = null,
+    /** Set only right after [ReceivedInvoiceListViewModel.shareOriginal], to trigger the share sheet once. */
+    val originalToShare: Pair<Uri, String>? = null,
 )
 
 /**
@@ -34,10 +37,12 @@ class ReceivedInvoiceListViewModel(
 ) : ViewModel() {
 
     private val errorMessage = MutableStateFlow<String?>(null)
+    private val originalToShare = MutableStateFlow<Pair<Uri, String>?>(null)
 
-    val uiState: StateFlow<ReceivedInvoiceListUiState> = combine(repository.observeAll(), errorMessage) { invoices, error ->
-        ReceivedInvoiceListUiState(invoices = invoices, errorMessage = error)
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReceivedInvoiceListUiState())
+    val uiState: StateFlow<ReceivedInvoiceListUiState> =
+        combine(repository.observeAll(), errorMessage, originalToShare) { invoices, error, toShare ->
+            ReceivedInvoiceListUiState(invoices = invoices, errorMessage = error, originalToShare = toShare)
+        }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5000), ReceivedInvoiceListUiState())
 
     fun importFromUri(context: Context, uri: Uri) {
         viewModelScope.launch {
@@ -61,6 +66,29 @@ class ReceivedInvoiceListViewModel(
 
     fun setPaid(receivedInvoice: ReceivedInvoice, isPaid: Boolean) {
         viewModelScope.launch { repository.setPaid(receivedInvoice, isPaid) }
+    }
+
+    /** §A.17: "Original teilen" — hands out the stored file byte-identical to the one that was opened. */
+    fun shareOriginal(context: Context, receivedInvoice: ReceivedInvoice) {
+        viewModelScope.launch {
+            val file = File(File(context.filesDir, "e_invoices"), receivedInvoice.sourceFileName)
+            if (!file.exists()) {
+                errorMessage.value = "Originaldatei nicht gefunden"
+                return@launch
+            }
+            val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+            val mimeType = if (PdfEmbeddedXmlExtractor.isPdf(file.readBytes())) "application/pdf" else "application/xml"
+            originalToShare.value = uri to mimeType
+            exportLogWriter.append(
+                action = "received_invoice_original_shared",
+                detail = "${receivedInvoice.sellerName} · ${receivedInvoice.number}",
+                fileBytes = file.readBytes(),
+            )
+        }
+    }
+
+    fun originalShareHandled() {
+        originalToShare.value = null
     }
 
     fun delete(receivedInvoice: ReceivedInvoice) {

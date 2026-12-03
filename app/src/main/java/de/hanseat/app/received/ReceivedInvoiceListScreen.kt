@@ -1,5 +1,6 @@
 package de.hanseat.app.received
 
+import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -23,6 +24,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -55,6 +57,17 @@ fun ReceivedInvoiceListScreen(importUri: String? = null, onBack: () -> Unit) {
 
     LaunchedEffect(importUri) {
         importUri?.let { viewModel.importFromUri(context, Uri.parse(it)) }
+    }
+    LaunchedEffect(uiState.originalToShare) {
+        uiState.originalToShare?.let { (uri, mimeType) ->
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = mimeType
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "Original teilen"))
+            viewModel.originalShareHandled()
+        }
     }
 
     val pickFile = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
@@ -91,6 +104,9 @@ fun ReceivedInvoiceListScreen(importUri: String? = null, onBack: () -> Unit) {
                     trailingContent = {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             Checkbox(checked = invoice.isPaid, onCheckedChange = { viewModel.setPaid(invoice, it) })
+                            TextButton(onClick = { viewModel.shareOriginal(context, invoice) }) {
+                                Text("Original teilen")
+                            }
                             IconButton(onClick = { viewModel.delete(invoice) }) {
                                 Icon(Icons.Default.Close, contentDescription = "Löschen")
                             }
