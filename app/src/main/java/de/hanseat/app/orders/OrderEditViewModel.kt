@@ -2,10 +2,13 @@ package de.hanseat.app.orders
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.hanseat.app.pdf.InvoicePdfRenderer
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.DeliveryNoteRepository
 import de.hanseat.core.data.OrderRepository
+import de.hanseat.core.data.SettingsRepository
 import de.hanseat.core.model.Customer
+import de.hanseat.core.model.DeliveryNotePdfLayout
 import de.hanseat.core.model.Order
 import de.hanseat.core.model.OrderDisplayStatus
 import de.hanseat.core.model.OrderLineItem
@@ -71,6 +74,8 @@ data class OrderEditUiState(
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
+    val exportedDeliveryNotePdfForSharing: ByteArray? = null,
+    val exportedDeliveryNotePdfForPrinting: ByteArray? = null,
 ) {
     val displayStatus: OrderDisplayStatus
         get() = deriveOrderDisplayStatus(
@@ -86,6 +91,7 @@ class OrderEditViewModel(
     private val orderRepository: OrderRepository,
     private val customerRepository: CustomerRepository,
     private val deliveryNoteRepository: DeliveryNoteRepository,
+    private val settingsRepository: SettingsRepository,
     orderId: Long,
 ) : ViewModel() {
 
@@ -207,4 +213,33 @@ class OrderEditViewModel(
     fun openInvoice() {
         _uiState.update { it.copy(navigateToInvoiceId = it.invoiceId) }
     }
+
+    /** T11: re-fetches the authoritative stored delivery note, same reasoning as the invoice/offer exports. */
+    private suspend fun generateDeliveryNotePdf(): ByteArray? {
+        val noteId = _uiState.value.deliveryNoteId ?: return null
+        val (note, lines) = deliveryNoteRepository.getWithLineItems(noteId) ?: return null
+        val order = orderRepository.getWithLineItems(_uiState.value.orderId)?.order ?: return null
+        val customer = customerRepository.getById(order.customerId) ?: return null
+        val business = settingsRepository.getBusinessProfile() ?: return null
+        val pages = DeliveryNotePdfLayout.layOut(note, lines, order.deliveryAddress, customer, business)
+        return InvoicePdfRenderer.render(pages)
+    }
+
+    fun exportDeliveryNotePdfForSharing() {
+        viewModelScope.launch {
+            val bytes = generateDeliveryNotePdf() ?: return@launch
+            _uiState.update { it.copy(exportedDeliveryNotePdfForSharing = bytes, errorMessage = null) }
+        }
+    }
+
+    fun deliveryNotePdfShareHandled() = _uiState.update { it.copy(exportedDeliveryNotePdfForSharing = null) }
+
+    fun exportDeliveryNotePdfForPrinting() {
+        viewModelScope.launch {
+            val bytes = generateDeliveryNotePdf() ?: return@launch
+            _uiState.update { it.copy(exportedDeliveryNotePdfForPrinting = bytes, errorMessage = null) }
+        }
+    }
+
+    fun deliveryNotePdfPrintHandled() = _uiState.update { it.copy(exportedDeliveryNotePdfForPrinting = null) }
 }

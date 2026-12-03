@@ -1,5 +1,8 @@
 package de.hanseat.app.offers
 
+import android.content.Context
+import android.content.Intent
+import android.print.PrintManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,11 +38,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
+import de.hanseat.app.pdf.PdfFileSharing
+import de.hanseat.app.pdf.PdfPrintDocumentAdapter
 import de.hanseat.core.model.OfferStatus
 import de.hanseat.core.model.TaxRate
 
@@ -54,15 +60,35 @@ private fun statusLabel(status: OfferStatus): String = when (status) {
 @Composable
 fun OfferEditScreen(offerId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> Unit) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
     val viewModel: OfferEditViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { OfferEditViewModel(container.offerRepository, container.customerRepository, offerId) }
+            initializer { OfferEditViewModel(container.offerRepository, container.customerRepository, container.settingsRepository, offerId) }
         },
     )
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(uiState.isSaved, uiState.isDeleted) {
         if (uiState.isSaved || uiState.isDeleted) onDone()
+    }
+    LaunchedEffect(uiState.exportedPdfForSharing) {
+        uiState.exportedPdfForSharing?.let { bytes ->
+            val uri = PdfFileSharing.writeToCache(context, bytes, "${uiState.number}.pdf")
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "Angebot senden"))
+            viewModel.pdfShareHandled()
+        }
+    }
+    LaunchedEffect(uiState.exportedPdfForPrinting) {
+        uiState.exportedPdfForPrinting?.let { bytes ->
+            val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            printManager.print(uiState.number ?: "Angebot", PdfPrintDocumentAdapter(bytes, uiState.number ?: "Angebot"), null)
+            viewModel.pdfPrintHandled()
+        }
     }
     LaunchedEffect(uiState.navigateToInvoiceId) {
         uiState.navigateToInvoiceId?.let { onOpenInvoice(it) }
@@ -267,6 +293,20 @@ fun OfferEditScreen(offerId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
                 item {
                     Button(onClick = viewModel::convertToInvoice, modifier = Modifier.fillMaxWidth()) {
                         Text(if (uiState.convertedToInvoiceId != null) "Rechnung öffnen" else "In Rechnung umwandeln")
+                    }
+                }
+            }
+
+            if (uiState.status != OfferStatus.DRAFT) {
+                item { HorizontalDivider() }
+                item {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = viewModel::exportPdfForSharing, modifier = Modifier.weight(1f)) {
+                            Text("PDF teilen")
+                        }
+                        OutlinedButton(onClick = viewModel::exportPdfForPrinting, modifier = Modifier.weight(1f)) {
+                            Text("PDF drucken")
+                        }
                     }
                 }
             }

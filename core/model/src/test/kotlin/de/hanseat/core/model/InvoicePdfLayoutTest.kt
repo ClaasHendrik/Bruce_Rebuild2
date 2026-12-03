@@ -80,6 +80,35 @@ class InvoicePdfLayoutTest {
     }
 
     @Test
+    fun `a multi-page invoice gets a page counter and a continuation note on every non-final page`() {
+        val invoice = finalizedInvoice()
+        val lines = lineItems(40)
+        val totals = computeInvoiceTotals(lines, BigDecimal.ZERO)
+        val pages = InvoicePdfLayout.layOut(invoice, lines, totals, InvoicePdfLayout.defaultFullLayoutTemplate())
+
+        assertTrue("expected more than one page for 40 line items", pages.size > 1)
+        pages.dropLast(1).forEach { page ->
+            assertTrue(page.textInstructions.any { it.text == MultiPageDocument.CONTINUATION_NOTE })
+        }
+        assertTrue(pages.last().textInstructions.none { it.text == MultiPageDocument.CONTINUATION_NOTE })
+        pages.forEachIndexed { index, page ->
+            assertTrue(page.textInstructions.any { it.text == "Seite ${index + 1} von ${pages.size}" })
+        }
+    }
+
+    @Test
+    fun `a single-page invoice gets no page counter or continuation note at all`() {
+        val invoice = finalizedInvoice()
+        val lines = lineItems(2)
+        val totals = computeInvoiceTotals(lines, BigDecimal.ZERO)
+        val pages = InvoicePdfLayout.layOut(invoice, lines, totals, InvoicePdfLayout.defaultFullLayoutTemplate())
+
+        assertEquals(1, pages.size)
+        assertTrue(pages.single().textInstructions.none { it.text == MultiPageDocument.CONTINUATION_NOTE })
+        assertTrue(pages.single().textInstructions.none { it.text.startsWith("Seite ") })
+    }
+
+    @Test
     fun `a Kleinunternehmer invoice shows the §19 footnote regardless of line tax rates`() {
         val invoice = finalizedInvoice(isKleinunternehmer = true)
         val lines = lineItems(1)

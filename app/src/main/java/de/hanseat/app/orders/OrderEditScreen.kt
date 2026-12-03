@@ -1,5 +1,8 @@
 package de.hanseat.app.orders
 
+import android.content.Context
+import android.content.Intent
+import android.print.PrintManager
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,11 +38,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
+import de.hanseat.app.pdf.PdfFileSharing
+import de.hanseat.app.pdf.PdfPrintDocumentAdapter
 import de.hanseat.core.model.OrderDisplayStatus
 import de.hanseat.core.model.TaxRate
 
@@ -55,15 +61,41 @@ private fun statusLabel(status: OrderDisplayStatus): String = when (status) {
 @Composable
 fun OrderEditScreen(orderId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> Unit) {
     val container = LocalAppContainer.current
+    val context = LocalContext.current
     val viewModel: OrderEditViewModel = viewModel(
         factory = viewModelFactory {
-            initializer { OrderEditViewModel(container.orderRepository, container.customerRepository, container.deliveryNoteRepository, orderId) }
+            initializer {
+                OrderEditViewModel(
+                    container.orderRepository, container.customerRepository, container.deliveryNoteRepository,
+                    container.settingsRepository, orderId,
+                )
+            }
         },
     )
     val uiState by viewModel.uiState.collectAsState()
 
     LaunchedEffect(uiState.navigateToInvoiceId) {
         uiState.navigateToInvoiceId?.let { onOpenInvoice(it) }
+    }
+    LaunchedEffect(uiState.exportedDeliveryNotePdfForSharing) {
+        uiState.exportedDeliveryNotePdfForSharing?.let { bytes ->
+            val uri = PdfFileSharing.writeToCache(context, bytes, "Lieferschein-${uiState.deliveryNoteId}.pdf")
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/pdf"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "Lieferschein senden"))
+            viewModel.deliveryNotePdfShareHandled()
+        }
+    }
+    LaunchedEffect(uiState.exportedDeliveryNotePdfForPrinting) {
+        uiState.exportedDeliveryNotePdfForPrinting?.let { bytes ->
+            val printManager = context.getSystemService(Context.PRINT_SERVICE) as PrintManager
+            val documentName = "Lieferschein-${uiState.deliveryNoteId}"
+            printManager.print(documentName, PdfPrintDocumentAdapter(bytes, documentName), null)
+            viewModel.deliveryNotePdfPrintHandled()
+        }
     }
 
     Scaffold(
@@ -229,6 +261,18 @@ fun OrderEditScreen(orderId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
                 item {
                     OutlinedButton(onClick = viewModel::createDeliveryNote, modifier = Modifier.fillMaxWidth()) {
                         Text(if (uiState.deliveryNoteId != null) "Lieferschein erstellt" else "Lieferschein erstellen")
+                    }
+                }
+                if (uiState.deliveryNoteId != null) {
+                    item {
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = viewModel::exportDeliveryNotePdfForSharing, modifier = Modifier.weight(1f)) {
+                                Text("Lieferschein teilen")
+                            }
+                            OutlinedButton(onClick = viewModel::exportDeliveryNotePdfForPrinting, modifier = Modifier.weight(1f)) {
+                                Text("Lieferschein drucken")
+                            }
+                        }
                     }
                 }
             }

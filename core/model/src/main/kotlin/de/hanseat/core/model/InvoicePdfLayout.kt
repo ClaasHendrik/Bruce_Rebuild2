@@ -40,6 +40,7 @@ object InvoicePdfLayout {
     const val PAGE_WIDTH_MM = 210.0
     const val PAGE_HEIGHT_MM = 297.0
     private const val BOTTOM_MARGIN_MM = 25.0
+    private const val FOOTER_Y_MM = PAGE_HEIGHT_MM - 15.0
     private const val LINE_HEIGHT_MM = 4.5
     private const val LABEL_FONT_SIZE = 10f
     private const val TITLE_FONT_SIZE = 16f
@@ -68,7 +69,8 @@ object InvoicePdfLayout {
             .toInt().coerceAtLeast(1)
 
         val sortedLines = lineItems.sortedBy { it.displayOrder }
-        val pageChunks = if (sortedLines.isEmpty()) listOf(emptyList()) else sortedLines.chunked(rowsPerPage)
+        val pageChunks = MultiPageDocument.paginate(sortedLines, rowsPerPage)
+        val totalPages = pageChunks.size
 
         return pageChunks.mapIndexed { pageIndex, pageLines ->
             val isFirstPage = pageIndex == 0
@@ -99,9 +101,11 @@ object InvoicePdfLayout {
                 emptyList()
             }
 
+            val footer = MultiPageDocument.footerInstructions(pageIndex, totalPages, PAGE_WIDTH_MM, FOOTER_Y_MM)
+
             PdfPageLayout(
                 textInstructions = (if (isFirstPage) headerInstructions else emptyList()) +
-                    tableHeaderInstructions + rowInstructions + dynamicTotals,
+                    tableHeaderInstructions + rowInstructions + dynamicTotals + footer,
                 lines = tableBorders,
             )
         }

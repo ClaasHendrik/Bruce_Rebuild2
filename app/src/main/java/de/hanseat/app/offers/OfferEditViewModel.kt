@@ -2,13 +2,16 @@ package de.hanseat.app.offers
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import de.hanseat.app.pdf.InvoicePdfRenderer
 import de.hanseat.core.data.CustomerRepository
 import de.hanseat.core.data.OfferRepository
+import de.hanseat.core.data.SettingsRepository
 import de.hanseat.core.model.Customer
 import de.hanseat.core.model.DomainException
 import de.hanseat.core.model.InvoiceLineItem
 import de.hanseat.core.model.Offer
 import de.hanseat.core.model.OfferLineItem
+import de.hanseat.core.model.OfferPdfLayout
 import de.hanseat.core.model.OfferStatus
 import de.hanseat.core.model.InvoiceTotals
 import de.hanseat.core.model.TaxRate
@@ -84,6 +87,8 @@ data class OfferEditUiState(
     val errorMessage: String? = null,
     val isSaved: Boolean = false,
     val isDeleted: Boolean = false,
+    val exportedPdfForSharing: ByteArray? = null,
+    val exportedPdfForPrinting: ByteArray? = null,
 ) {
     val totals: InvoiceTotals
         get() = computeInvoiceTotals(
@@ -102,6 +107,7 @@ data class OfferEditUiState(
 class OfferEditViewModel(
     private val offerRepository: OfferRepository,
     private val customerRepository: CustomerRepository,
+    private val settingsRepository: SettingsRepository,
     offerId: Long,
 ) : ViewModel() {
 
@@ -244,4 +250,36 @@ class OfferEditViewModel(
             }
         }
     }
+
+    /** T11: re-fetches the authoritative stored offer, same reasoning as the invoice/e-invoice exports. */
+    private suspend fun generatePdf(): ByteArray? {
+        val loaded = offerRepository.getWithLineItems(_uiState.value.offerId) ?: return null
+        if (loaded.offer.status == OfferStatus.DRAFT) return null
+        val customer = customerRepository.getById(loaded.offer.customerId) ?: return null
+        val business = settingsRepository.getBusinessProfile() ?: return null
+        val totals = computeInvoiceTotals(
+            loaded.lineItems.map { InvoiceLineItem(invoiceId = 0, displayOrder = it.displayOrder, description = it.description, quantity = it.quantity, unitLabel = it.unitLabel, netUnitPrice = it.netUnitPrice, taxRate = it.taxRate) },
+            BigDecimal.ZERO,
+        )
+        val pages = OfferPdfLayout.layOut(loaded.offer, loaded.lineItems, customer, business, totals)
+        return InvoicePdfRenderer.render(pages)
+    }
+
+    fun exportPdfForSharing() {
+        viewModelScope.launch {
+            val bytes = generatePdf() ?: return@launch
+            _uiState.update { it.copy(exportedPdfForSharing = bytes, errorMessage = null) }
+        }
+    }
+
+    fun pdfShareHandled() = _uiState.update { it.copy(exportedPdfForSharing = null) }
+
+    fun exportPdfForPrinting() {
+        viewModelScope.launch {
+            val bytes = generatePdf() ?: return@launch
+            _uiState.update { it.copy(exportedPdfForPrinting = bytes, errorMessage = null) }
+        }
+    }
+
+    fun pdfPrintHandled() = _uiState.update { it.copy(exportedPdfForPrinting = null) }
 }
