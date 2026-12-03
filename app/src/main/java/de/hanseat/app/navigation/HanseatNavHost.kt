@@ -9,6 +9,7 @@ import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
 import de.hanseat.app.accountantexport.AccountantExportScreen
 import de.hanseat.app.backup.BackupScreen
+import de.hanseat.app.legal.LegalInfoScreen
 import de.hanseat.app.catalog.AttributeCategoriesScreen
 import de.hanseat.app.catalog.AttributeOptionsScreen
 import de.hanseat.app.catalog.CatalogHomeScreen
@@ -59,6 +60,7 @@ object Routes {
     const val EXPORT_LOG = "export_log"
     const val BACKUP = "backup"
     const val ACCOUNTANT_EXPORT = "accountant_export"
+    const val LEGAL_INFO = "legal_info"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
@@ -226,6 +228,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
             SettingsScreen(
                 onBack = { navController.popBackStack() },
                 onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                onOpenLegalInfo = { navController.navigate(Routes.LEGAL_INFO) },
             )
         }
         composable(Routes.KLEINUNTERNEHMER_STATUS) {
@@ -242,6 +245,9 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
         }
         composable(Routes.ACCOUNTANT_EXPORT) {
             AccountantExportScreen(onBack = { navController.popBackStack() })
+        }
+        composable(Routes.LEGAL_INFO) {
+            LegalInfoScreen(onBack = { navController.popBackStack() })
         }
     }
 }

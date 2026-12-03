@@ -54,7 +54,7 @@ private fun startPageLabel(page: StartPage): String = when (page) {
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun SettingsScreen(onBack: () -> Unit, onOpenBackup: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenBackup: () -> Unit, onOpenLegalInfo: () -> Unit) {
     val container = LocalAppContainer.current
     val viewModel: SettingsViewModel = viewModel(
         factory = viewModelFactory { initializer { SettingsViewModel(container.settingsRepository) } },
@@ -268,6 +268,11 @@ fun SettingsScreen(onBack: () -> Unit, onOpenBackup: () -> Unit) {
             item {
                 TextButton(onClick = onOpenBackup) {
                     Text("Datensicherung")
+                }
+            }
+            item {
+                TextButton(onClick = onOpenLegalInfo) {
+                    Text("Rechtliches & Über die App")
                 }
             }
         }
