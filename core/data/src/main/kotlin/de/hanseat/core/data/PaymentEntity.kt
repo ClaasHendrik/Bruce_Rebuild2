@@ -50,4 +50,8 @@ interface PaymentDao {
 
     @Query("SELECT * FROM payments WHERE invoiceId = :invoiceId ORDER BY date ASC")
     fun observeForInvoice(invoiceId: Long): Flow<List<PaymentEntity>>
+
+    /** §2.7: every payment received within a period, regardless of which invoice it's for. */
+    @Query("SELECT * FROM payments WHERE date BETWEEN :from AND :to ORDER BY date ASC")
+    suspend fun inRange(from: LocalDate, to: LocalDate): List<PaymentEntity>
 }

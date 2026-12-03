@@ -2,10 +2,12 @@ package de.hanseat.app
 
 import android.content.Context
 import androidx.room.Room
+import de.hanseat.app.accountantexport.AccountantExportManager
 import de.hanseat.app.backup.BackupManager
 import de.hanseat.app.backup.BackupPasswordStore
 import de.hanseat.app.backup.SharedPreferencesNumberSeriesWatermarkStore
 import de.hanseat.app.exportlog.ExportLogWriter
+import de.hanseat.core.data.AccountantExportRepository
 import de.hanseat.core.data.AttributeCategoryRepository
 import de.hanseat.core.data.BackupRepository
 import de.hanseat.core.data.CustomerRepository
@@ -66,6 +68,17 @@ class AppContainer(context: Context) {
     val backupManager: BackupManager by lazy { BackupManager(appContext, this, exportLogWriter) }
 
     val backupPasswordStore: BackupPasswordStore by lazy { BackupPasswordStore(appContext) }
+
+    val accountantExportRepository: AccountantExportRepository by lazy {
+        AccountantExportRepository(
+            database.invoiceDao(), database.invoiceLineItemDao(), database.paymentDao(), database.customerDao(),
+            database.businessProfileDao(), receivedInvoiceRepository,
+        )
+    }
+
+    val accountantExportManager: AccountantExportManager by lazy {
+        AccountantExportManager(appContext, accountantExportRepository, invoiceRepository, invoiceTemplateRepository, exportLogWriter)
+    }
 
     /** §2.5: the raw SQLite file a backup copies/restores — only `BackupManager` should touch this. */
     fun databaseFile(): File = appContext.getDatabasePath(HanseatDatabase.DATABASE_NAME)

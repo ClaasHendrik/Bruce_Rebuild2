@@ -50,6 +50,7 @@ fun HomeScreen(
     onOpenPracticeData: () -> Unit,
     onOpenSettings: () -> Unit,
     onOpenBackup: () -> Unit,
+    onOpenAccountantExport: () -> Unit,
     onOpenKleinunternehmerStatus: () -> Unit,
 ) {
     val container = LocalAppContainer.current
@@ -169,6 +170,7 @@ fun HomeScreen(
                     OutlinedButton(onClick = onOpenPracticeData) { Text("Testdaten") }
                     OutlinedButton(onClick = onOpenSettings) { Text("Einstellungen") }
                     OutlinedButton(onClick = onOpenBackup) { Text("Datensicherung") }
+                    OutlinedButton(onClick = onOpenAccountantExport) { Text("Export für Steuerberater") }
                 }
             }
         }

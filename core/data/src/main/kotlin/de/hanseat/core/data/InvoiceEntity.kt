@@ -204,6 +204,14 @@ interface InvoiceDao {
     /** §2.16: every finalized invoice issued within [from, to], in issuance order, for the turnover counter. */
     @Query("SELECT * FROM invoices WHERE status = 'FINALIZED' AND invoiceDate BETWEEN :from AND :to ORDER BY invoiceDate ASC, id ASC")
     suspend fun finalizedInRange(from: LocalDate, to: LocalDate): List<InvoiceEntity>
+
+    /**
+     * §2.7: finalized or cancelled invoices issued within [from, to] — drafts are always
+     * excluded, but a Stornorechnung and the original it cancels are both included (both end up
+     * status CANCELLED), so their negated-quantity totals offset each other correctly.
+     */
+    @Query("SELECT * FROM invoices WHERE status IN ('FINALIZED', 'CANCELLED') AND invoiceDate BETWEEN :from AND :to ORDER BY invoiceDate ASC, number ASC")
+    suspend fun forAccountantExport(from: LocalDate, to: LocalDate): List<InvoiceEntity>
 }
 
 @Dao

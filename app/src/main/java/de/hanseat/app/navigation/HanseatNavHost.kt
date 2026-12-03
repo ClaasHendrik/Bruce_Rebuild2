@@ -7,6 +7,7 @@ import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
 import androidx.navigation.navArgument
+import de.hanseat.app.accountantexport.AccountantExportScreen
 import de.hanseat.app.backup.BackupScreen
 import de.hanseat.app.catalog.AttributeCategoriesScreen
 import de.hanseat.app.catalog.AttributeOptionsScreen
@@ -57,6 +58,7 @@ object Routes {
     const val KLEINUNTERNEHMER_STATUS = "kleinunternehmer_status"
     const val EXPORT_LOG = "export_log"
     const val BACKUP = "backup"
+    const val ACCOUNTANT_EXPORT = "accountant_export"
 
     fun customerEdit(customerId: Long) = "customer_edit/$customerId"
     fun invoiceEdit(invoiceId: Long) = "invoice_edit/$invoiceId"
@@ -94,6 +96,7 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onOpenPracticeData = { navController.navigate(Routes.PRACTICE_DATA) },
                 onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                 onOpenBackup = { navController.navigate(Routes.BACKUP) },
+                onOpenAccountantExport = { navController.navigate(Routes.ACCOUNTANT_EXPORT) },
                 onOpenKleinunternehmerStatus = { navController.navigate(Routes.KLEINUNTERNEHMER_STATUS) },
             )
         }
@@ -236,6 +239,9 @@ fun HanseatNavHost(navController: NavHostController = rememberNavController()) {
                 onBack = { navController.popBackStack() },
                 onOpenExportLog = { navController.navigate(Routes.EXPORT_LOG) },
             )
+        }
+        composable(Routes.ACCOUNTANT_EXPORT) {
+            AccountantExportScreen(onBack = { navController.popBackStack() })
         }
     }
 }

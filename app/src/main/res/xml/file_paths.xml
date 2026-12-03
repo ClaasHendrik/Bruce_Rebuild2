@@ -2,6 +2,8 @@
 <!-- §2.4: exposes the generated-PDF cache directory to a share sheet via FileProvider. -->
 <paths xmlns:android="http://schemas.android.com/apk/res/android">
     <cache-path name="pdfs" path="pdfs/" />
+    <!-- §2.7: exposes the accountant-export ZIP's cache directory so it can be shared directly. -->
+    <cache-path name="accountant_exports" path="accountant_exports/" />
     <!-- §2.15: exposes the export log's own folder so it can be shared as a .txt file. -->
     <files-path name="export_log" path="export_log/" />
     <!-- §2.5: exposes the local backup-history folder so a backup file can be shared directly. -->
