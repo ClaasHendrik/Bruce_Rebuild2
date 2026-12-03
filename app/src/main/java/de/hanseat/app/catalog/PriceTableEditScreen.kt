@@ -22,7 +22,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -57,7 +57,7 @@ fun PriceTableEditScreen(priceTableId: Long, onDone: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HanseatTopAppBar(
                 title = { Text(if (priceTableId == 0L) "Neue Preistabelle" else "Preistabelle bearbeiten") },
                 navigationIcon = {
                     IconButton(onClick = onDone) {

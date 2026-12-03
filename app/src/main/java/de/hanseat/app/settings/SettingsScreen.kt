@@ -19,7 +19,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -31,6 +31,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
+import de.hanseat.core.model.FontOption
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.StartPage
 
@@ -39,6 +40,11 @@ private fun paymentTermsLabel(mode: PaymentTermsMode): String = when (mode) {
     PaymentTermsMode.IMMEDIATE -> "Sofort fällig"
     PaymentTermsMode.ON_RECEIPT -> "Zahlbar bei Erhalt"
     PaymentTermsMode.CASH_ON_DELIVERY -> "Bar bei Lieferung"
+}
+
+private fun fontOptionLabel(option: FontOption): String = when (option) {
+    FontOption.STANDARD -> "Standard"
+    FontOption.ATKINSON_HYPERLEGIBLE -> "Besonders gut lesbar"
 }
 
 private fun startPageLabel(page: StartPage): String = when (page) {
@@ -61,7 +67,7 @@ fun SettingsScreen(onBack: () -> Unit, onOpenBackup: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HanseatTopAppBar(
                 title = { Text("Einstellungen") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -222,6 +228,18 @@ fun SettingsScreen(onBack: () -> Unit, onOpenBackup: () -> Unit) {
                             selected = uiState.startPage == page,
                             onClick = { viewModel.onStartPageChange(page) },
                             label = { Text(startPageLabel(page)) },
+                        )
+                    }
+                }
+            }
+            item { Text("Schrift (§2.17)", style = MaterialTheme.typography.bodySmall) }
+            item {
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    FontOption.entries.forEach { option ->
+                        FilterChip(
+                            selected = uiState.fontOption == option,
+                            onClick = { viewModel.onFontOptionChange(option) },
+                            label = { Text(fontOptionLabel(option)) },
                         )
                     }
                 }

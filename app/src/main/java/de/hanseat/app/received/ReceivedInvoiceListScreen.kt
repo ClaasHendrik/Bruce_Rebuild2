@@ -23,7 +23,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -63,7 +63,7 @@ fun ReceivedInvoiceListScreen(importUri: String? = null, onBack: () -> Unit) {
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HanseatTopAppBar(
                 title = { Text("Empfangene E-Rechnungen") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {

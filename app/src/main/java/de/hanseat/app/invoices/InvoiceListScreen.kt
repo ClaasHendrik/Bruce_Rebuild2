@@ -18,7 +18,7 @@ import androidx.compose.material3.ListItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.TopAppBar
+import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -29,6 +29,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
 import de.hanseat.core.model.InvoiceStatus
 import de.hanseat.core.ui.list.ListSortFilterBar
+import de.hanseat.core.ui.theme.DmMonoFontFamily
 import java.time.format.DateTimeFormatter
 
 private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -59,7 +60,7 @@ fun InvoiceListScreen(
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HanseatTopAppBar(
                 title = { Text("Rechnungen") },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
@@ -94,7 +95,7 @@ fun InvoiceListScreen(
                     val headline = row.number ?: row.retroactiveOriginalNumber ?: "Entwurf"
                     val statusText = if (row.isRetroactiveImport) "Rückwirkend erfasst" else statusLabel(row.status)
                     ListItem(
-                        headlineContent = { Text(headline) },
+                        headlineContent = { Text(headline, fontFamily = DmMonoFontFamily) },
                         supportingContent = { Text("${row.customerName} · $statusText · ${row.invoiceDate.format(dateFormatter)}") },
                         modifier = Modifier.fillMaxWidth().clickable { onOpenInvoice(row.id) },
                     )

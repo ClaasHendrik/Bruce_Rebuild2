@@ -26,7 +26,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
+import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -68,7 +68,7 @@ fun OrderEditScreen(orderId: Long, onDone: () -> Unit, onOpenInvoice: (Long) -> 
 
     Scaffold(
         topBar = {
-            TopAppBar(
+            HanseatTopAppBar(
                 title = { Text(if (orderId == 0L) "Neuer Auftrag" else "Auftrag") },
                 navigationIcon = {
                     IconButton(onClick = onDone) {

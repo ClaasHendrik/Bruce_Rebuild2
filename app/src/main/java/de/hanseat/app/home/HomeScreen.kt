@@ -27,6 +27,7 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import de.hanseat.app.LocalAppContainer
 import de.hanseat.core.data.HomeToDoItem
 import de.hanseat.core.data.HomeToDoKind
+import de.hanseat.core.ui.theme.DmMonoFontFamily
 import java.time.format.DateTimeFormatter
 
 private val dateFormatter = DateTimeFormatter.ofPattern("dd.MM.yyyy")
@@ -87,7 +88,12 @@ fun HomeScreen(
                         style = MaterialTheme.typography.headlineMedium,
                     )
                     Text(text = java.time.LocalDate.now().format(dateFormatter), style = MaterialTheme.typography.bodyMedium)
-                    report?.let { Text("Nächste Rechnungsnummer: ${it.nextInvoiceNumberPreview}", style = MaterialTheme.typography.bodyMedium) }
+                    report?.let {
+                        Text(
+                            "Nächste Rechnungsnummer: ${it.nextInvoiceNumberPreview}",
+                            style = MaterialTheme.typography.bodyMedium.copy(fontFamily = DmMonoFontFamily),
+                        )
+                    }
                 }
             }
 
@@ -138,8 +144,8 @@ fun HomeScreen(
                     Card(modifier = Modifier.fillMaxWidth()) {
                         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             Text("Dieses Jahr", style = MaterialTheme.typography.titleMedium)
-                            Text("Umsatz: ${report.thisYearTurnoverGross} €")
-                            Text("Noch offen: ${report.thisYearOpenAmount} €")
+                            Text("Umsatz: ${report.thisYearTurnoverGross} €", fontFamily = DmMonoFontFamily)
+                            Text("Noch offen: ${report.thisYearOpenAmount} €", fontFamily = DmMonoFontFamily)
                         }
                     }
                 }

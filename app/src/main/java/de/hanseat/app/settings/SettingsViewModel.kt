@@ -6,6 +6,7 @@ import de.hanseat.core.data.SettingsRepository
 import de.hanseat.core.model.AppSettings
 import de.hanseat.core.model.BusinessProfile
 import de.hanseat.core.model.DomainException
+import de.hanseat.core.model.FontOption
 import de.hanseat.core.model.PaymentTermsMode
 import de.hanseat.core.model.StartPage
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -37,6 +38,7 @@ data class SettingsUiState(
     val offerDefaultClosingText: String = "",
     val eInvoiceEnabled: Boolean = true,
     val startPage: StartPage = StartPage.HOME,
+    val fontOption: FontOption = FontOption.STANDARD,
     val deviceSeriesLetter: Char = 'A',
     val isLoading: Boolean = true,
     val errorMessage: String? = null,
@@ -77,6 +79,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                     offerDefaultClosingText = profile?.offerDefaultClosingText.orEmpty(),
                     eInvoiceEnabled = profile?.eInvoiceEnabled ?: true,
                     startPage = settings?.startPage ?: StartPage.HOME,
+                    fontOption = settings?.fontOption ?: FontOption.STANDARD,
                     deviceSeriesLetter = settings?.deviceSeriesLetter ?: 'A',
                     isLoading = false,
                 )
@@ -106,6 +109,7 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
     fun onOfferDefaultClosingTextChange(value: String) = _uiState.update { it.copy(offerDefaultClosingText = value) }
     fun onEInvoiceEnabledChange(value: Boolean) = _uiState.update { it.copy(eInvoiceEnabled = value) }
     fun onStartPageChange(value: StartPage) = _uiState.update { it.copy(startPage = value) }
+    fun onFontOptionChange(value: FontOption) = _uiState.update { it.copy(fontOption = value) }
     fun onDeviceSeriesLetterChange(value: Char) = _uiState.update { it.copy(deviceSeriesLetter = value) }
 
     fun save() {
@@ -139,7 +143,9 @@ class SettingsViewModel(private val repository: SettingsRepository) : ViewModel(
                 repository.updateBusinessProfile(profile)
                 val existingSettings = repository.getAppSettings() ?: AppSettings()
                 repository.updateAppSettings(
-                    existingSettings.copy(startPage = state.startPage, deviceSeriesLetter = state.deviceSeriesLetter),
+                    existingSettings.copy(
+                        startPage = state.startPage, fontOption = state.fontOption, deviceSeriesLetter = state.deviceSeriesLetter,
+                    ),
                 )
                 _uiState.update { it.copy(isSaved = true, errorMessage = null) }
             } catch (e: DomainException) {
