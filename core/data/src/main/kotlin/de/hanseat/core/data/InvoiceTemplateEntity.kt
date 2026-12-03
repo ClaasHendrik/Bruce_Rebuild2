@@ -53,4 +53,8 @@ interface InvoiceTemplateDao {
 
     @Query("SELECT * FROM invoice_templates ORDER BY id ASC LIMIT 1")
     suspend fun getFirst(): InvoiceTemplateEntity?
+
+    /** §2.18: one-shot read for the anonymised support copy. */
+    @Query("SELECT * FROM invoice_templates")
+    suspend fun getAll(): List<InvoiceTemplateEntity>
 }

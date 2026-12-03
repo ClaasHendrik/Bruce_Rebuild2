@@ -26,6 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import de.hanseat.core.ui.theme.HanseatTopAppBar
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -60,6 +61,23 @@ fun BackupScreen(onBack: () -> Unit, onOpenExportLog: () -> Unit) {
         },
     )
     val uiState by viewModel.uiState.collectAsState()
+
+    val supportCopyViewModel: SupportCopyViewModel = viewModel(
+        factory = viewModelFactory { initializer { SupportCopyViewModel(container.supportCopyManager) } },
+    )
+    val supportCopyUiState by supportCopyViewModel.uiState.collectAsState()
+    LaunchedEffect(supportCopyUiState.readyToShare) {
+        supportCopyUiState.readyToShare?.let { (uri, fileName) ->
+            val sendIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "application/zip"
+                putExtra(Intent.EXTRA_STREAM, uri)
+                putExtra(Intent.EXTRA_SUBJECT, fileName)
+                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            }
+            context.startActivity(Intent.createChooser(sendIntent, "Support-Kopie teilen"))
+            supportCopyViewModel.shareHandled()
+        }
+    }
 
     var passwordInput by rememberSaveable { mutableStateOf("") }
     var restorePasswordInput by rememberSaveable { mutableStateOf("") }
@@ -212,6 +230,22 @@ fun BackupScreen(onBack: () -> Unit, onOpenExportLog: () -> Unit) {
                 Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text("Lokaler Verlauf (letzte 5)", style = MaterialTheme.typography.titleMedium)
                     uiState.localBackups.forEach { name -> Text(name, style = MaterialTheme.typography.bodySmall) }
+                }
+            }
+            item {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Anonymisierte Support-Kopie", style = MaterialTheme.typography.titleMedium)
+                    Text(
+                        "Entfernt Kundennamen, Adressen und eigene Firmendaten — Produkte, Beträge, " +
+                            "Nummern und Datumsangaben bleiben erhalten. Frei eingegebener Text in " +
+                            "Rechnungspositionen bleibt ebenfalls erhalten, da er nicht automatisch " +
+                            "erkannt werden kann.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
+                    OutlinedButton(onClick = supportCopyViewModel::build, modifier = Modifier.fillMaxWidth()) {
+                        Text(if (supportCopyUiState.isWorking) "Wird erstellt…" else "Support-Kopie erstellen und teilen")
+                    }
+                    supportCopyUiState.errorMessage?.let { Text(it, color = MaterialTheme.colorScheme.error) }
                 }
             }
             item {

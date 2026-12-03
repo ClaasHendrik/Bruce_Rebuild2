@@ -60,4 +60,8 @@ interface ReceivedInvoiceDao {
 
     @Query("SELECT * FROM received_invoices WHERE issueDate BETWEEN :from AND :to")
     suspend fun inRange(from: LocalDate, to: LocalDate): List<ReceivedInvoiceEntity>
+
+    /** §2.18: the anonymised support copy excludes received invoices entirely (third-party data the spec's scrubbing rules don't cover). */
+    @Query("DELETE FROM received_invoices")
+    suspend fun deleteAll()
 }

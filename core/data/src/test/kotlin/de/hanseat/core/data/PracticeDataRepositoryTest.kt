@@ -159,15 +159,15 @@ class PracticeDataRepositoryTest {
     }
 
     @Test
-    fun `loading sample data creates two practice customers and one draft invoice, wipeable afterward`() = runTest {
+    fun `loading sample data creates three practice customers and two draft invoices, wipeable afterward`() = runTest {
         practiceDataRepo.loadSampleData(LocalDate.of(2027, 1, 1))
 
-        assertEquals(2, practiceDataRepo.countPracticeCustomers())
+        assertEquals(3, practiceDataRepo.countPracticeCustomers())
         val draftInvoices = db.invoiceDao().getAll().filter { it.status == de.hanseat.core.model.InvoiceStatus.DRAFT }
-        assertEquals(1, draftInvoices.size)
+        assertEquals(2, draftInvoices.size)
 
         val removed = practiceDataRepo.wipeAllPracticeData()
-        assertEquals(2, removed)
+        assertEquals(3, removed)
         assertEquals(0, practiceDataRepo.countPracticeCustomers())
     }
 }

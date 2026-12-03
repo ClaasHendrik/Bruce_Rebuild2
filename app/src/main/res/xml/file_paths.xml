@@ -4,6 +4,8 @@
     <cache-path name="pdfs" path="pdfs/" />
     <!-- §2.7: exposes the accountant-export ZIP's cache directory so it can be shared directly. -->
     <cache-path name="accountant_exports" path="accountant_exports/" />
+    <!-- §2.18: exposes the anonymised support copy's cache directory so it can be shared directly. -->
+    <cache-path name="support_copies" path="support_copies/" />
     <!-- §2.15: exposes the export log's own folder so it can be shared as a .txt file. -->
     <files-path name="export_log" path="export_log/" />
     <!-- §2.5: exposes the local backup-history folder so a backup file can be shared directly. -->

@@ -54,4 +54,8 @@ interface PaymentDao {
     /** §2.7: every payment received within a period, regardless of which invoice it's for. */
     @Query("SELECT * FROM payments WHERE date BETWEEN :from AND :to ORDER BY date ASC")
     suspend fun inRange(from: LocalDate, to: LocalDate): List<PaymentEntity>
+
+    /** §2.18: one-shot read for the anonymised support copy — never used for ordinary production reads/edits. */
+    @Query("SELECT * FROM payments")
+    suspend fun getAll(): List<PaymentEntity>
 }

@@ -6,6 +6,7 @@ import de.hanseat.app.accountantexport.AccountantExportManager
 import de.hanseat.app.backup.BackupManager
 import de.hanseat.app.backup.BackupPasswordStore
 import de.hanseat.app.backup.SharedPreferencesNumberSeriesWatermarkStore
+import de.hanseat.app.backup.SupportCopyManager
 import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.AccountantExportRepository
 import de.hanseat.core.data.AttributeCategoryRepository
@@ -68,6 +69,8 @@ class AppContainer(context: Context) {
     val backupManager: BackupManager by lazy { BackupManager(appContext, this, exportLogWriter) }
 
     val backupPasswordStore: BackupPasswordStore by lazy { BackupPasswordStore(appContext) }
+
+    val supportCopyManager: SupportCopyManager by lazy { SupportCopyManager(appContext, this, exportLogWriter) }
 
     val accountantExportRepository: AccountantExportRepository by lazy {
         AccountantExportRepository(
