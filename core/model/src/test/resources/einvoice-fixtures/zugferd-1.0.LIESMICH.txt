@@ -1,0 +1,15 @@
+zugferd-1.0.xml
+================
+
+Typ: ZUGFeRD 1.0 (altes Profil, Wurzelelement "CrossIndustryDocument" statt
+"CrossIndustryInvoice", Namensraum "urn:ferd:..." statt "urn:un:unece:...").
+
+Erwartetes Ergebnis beim Import:
+- Import schlägt ABSICHTLICH fehl, mit einer klaren Fehlermeldung
+  ("unrecognized root element <CrossIndustryDocument>"), keine Abstürze.
+- ZUGFeRD 1.0 wird von dieser App nicht unterstützt (nur CII/ZUGFeRD 2.x und
+  UBL/XRechnung). Dies ist der erwartete, dokumentierte Verhalten für
+  diesen Testfall — kein Programmfehler.
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

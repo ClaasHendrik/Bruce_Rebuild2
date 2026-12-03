@@ -23,11 +23,14 @@ data class ParsedEInvoiceMetadata(
  * to populate [ReceivedInvoice]'s list fields — the detail view re-parses the original file
  * rather than trusting a cached copy, per that model's own doc comment. Matches elements by
  * local name only, ignoring the exact namespace URI, so minor profile/version differences in
- * either syntax don't break the lookup.
+ * either syntax don't break the lookup. Also accepts a ZUGFeRD/Factur-X hybrid PDF or an
+ * XRechnung delivered as a PDF/A-3 attachment, transparently (§9.2): [PdfEmbeddedXmlExtractor]
+ * pulls out the embedded XML first when [fileBytes] starts with a PDF header.
  */
 object EInvoiceParser {
 
-    fun parse(xmlBytes: ByteArray): ParsedEInvoiceMetadata {
+    fun parse(fileBytes: ByteArray): ParsedEInvoiceMetadata {
+        val xmlBytes = if (PdfEmbeddedXmlExtractor.isPdf(fileBytes)) PdfEmbeddedXmlExtractor.extractXml(fileBytes) else fileBytes
         val root = try {
             val factory = DocumentBuilderFactory.newInstance()
             factory.isNamespaceAware = true

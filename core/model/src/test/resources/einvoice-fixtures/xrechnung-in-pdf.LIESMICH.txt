@@ -1,0 +1,19 @@
+xrechnung-in-pdf.pdf
+======================
+
+Typ: XRechnung als PDF/A-3-Anhang (visuelles PDF + eingebettete
+UBL-XML-Datei "xrechnung.xml" als Anhang).
+
+Erwartetes Ergebnis beim Import:
+- Import gelingt ohne Fehler (die eingebettete XML wird extrahiert und wie
+  xrechnung-ubl-invoice.xml geparst).
+- Rechnungsnummer: "RE-2027-TEST-004"
+- Betrag: 357.00 EUR
+- Syntax: UBL
+
+Hinweis: dies ist kein PDF/A-3-konformes Dokument im strengen Sinn — nur
+eine strukturell minimale, aber reale PDF-Datei mit eingebettetem Anhang,
+ausreichend um PdfEmbeddedXmlExtractor zu testen.
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

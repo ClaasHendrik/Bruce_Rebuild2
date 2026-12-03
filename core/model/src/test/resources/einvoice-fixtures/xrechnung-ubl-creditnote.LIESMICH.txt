@@ -1,0 +1,16 @@
+xrechnung-ubl-creditnote.xml
+=============================
+
+Typ: XRechnung (UBL 2.1), gültige Gutschrift/Stornorechnung
+(InvoiceTypeCode 381 — dieses Projekt bildet eine Gutschrift als Invoice-
+Dokument mit TypeCode 381 ab, nicht als eigenes CreditNote-Wurzelelement;
+siehe EInvoiceParser.kt).
+
+Erwartetes Ergebnis beim Import:
+- Import gelingt ohne Fehler.
+- Rechnungsnummer: "RE-2027-TEST-001-STORNO"
+- Betrag: -357.00 EUR
+- isCreditNote = true
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

@@ -1,0 +1,14 @@
+plain.pdf
+==========
+
+Typ: gewöhnliches PDF ohne jede eingebettete E-Rechnung.
+
+Erwartetes Ergebnis beim Import:
+- Import schlägt ABSICHTLICH fehl, mit einer klaren Fehlermeldung
+  ("no embedded e-invoice XML found in this PDF"), keine Abstürze.
+- Dieser Fall testet, dass das Öffnen eines beliebigen PDFs (die App wird
+  für "application/pdf" als Ziel angeboten, siehe AndroidManifest.xml) nie
+  abstürzt, sondern eine verständliche Rückmeldung gibt.
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

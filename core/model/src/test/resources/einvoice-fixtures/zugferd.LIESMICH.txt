@@ -1,0 +1,19 @@
+zugferd.pdf
+============
+
+Typ: ZUGFeRD-Hybrid-PDF (visuelles PDF + eingebettete CII-XML-Datei
+"factur-x.xml" als Anhang).
+
+Erwartetes Ergebnis beim Import:
+- Import gelingt ohne Fehler (die eingebettete XML wird extrahiert und wie
+  xrechnung-cii.xml geparst).
+- Rechnungsnummer: "RE-2027-TEST-003"
+- Betrag: 119.00 EUR
+- Syntax: CII
+
+Hinweis: dies ist kein PDF/A-3-konformes Dokument (keine echte ZUGFeRD-
+Zertifizierung) — nur eine strukturell minimale, aber reale PDF-Datei mit
+eingebettetem Anhang, ausreichend um PdfEmbeddedXmlExtractor zu testen.
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

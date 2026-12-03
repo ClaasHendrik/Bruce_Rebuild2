@@ -1,0 +1,40 @@
+Synthetische E-Rechnungs-Testdateien (Übergangslösung, §9.2)
+===============================================================
+
+§9.2 der Spezifikation (CHC-KON-Functional-Specification-261202-v3.pdf)
+verweist auf ein geteiltes Testdatei-Paket
+"CHC-KON-Testdateien-Dateiformate-261202-v1.zip" mit folgenden Kategorien:
+
+  - XRechnung UBL invoice and credit note
+  - XRechnung CII
+  - ZUGFeRD PDF
+  - XRechnung inside a PDF
+  - a plain PDF, a ZUGFeRD 1.0 file, an XML that is not an invoice, and a
+    broken XML file
+  - each with the expected result in its LIESMICH file
+
+Diese echte, von allen Teams gemeinsam genutzte Testdatei lag beim
+Schreiben dieses Rebuilds nicht vor. Dieser Ordner enthält deshalb eine
+selbst erzeugte, rein synthetische Übergangslösung mit derselben
+Dateikategorie-Abdeckung, ausschließlich mit Testdaten (keine echten
+Kunden- oder Geschäftsdaten), damit EInvoiceParser und
+PdfEmbeddedXmlExtractor gegen alle in §9.2 genannten Fälle automatisiert
+getestet werden können, bis die echte Datei vorliegt.
+
+Dateien in diesem Ordner (je mit eigener <Name>.LIESMICH.txt):
+
+  xrechnung-ubl-invoice.xml     — gültige XRechnung (UBL), erfolgreicher Import
+  xrechnung-ubl-creditnote.xml  — gültige Gutschrift (UBL, TypeCode 381)
+  xrechnung-cii.xml             — gültige XRechnung/ZUGFeRD (CII-Syntax, reines XML)
+  zugferd.pdf                   — ZUGFeRD-Hybrid-PDF mit eingebetteter CII-XML
+  xrechnung-in-pdf.pdf          — PDF mit eingebetteter UBL-XML
+  plain.pdf                     — gewöhnliches PDF, erwartete Ablehnung
+  zugferd-1.0.xml               — veraltetes ZUGFeRD-1.0-Profil, erwartete Ablehnung
+  not-an-invoice.xml            — wohlgeformtes, aber fremdes XML, erwartete Ablehnung
+  broken.xml                    — nicht wohlgeformtes XML, erwartete Ablehnung
+
+Siehe EInvoiceParserFixturesTest.kt für die automatisierten Tests, die
+jede dieser Dateien gegen das hier beschriebene erwartete Ergebnis prüfen.
+
+Sobald die echte geteilte Testdatei aus §9.2 vorliegt, sollte dieser
+Ordner durch sie ersetzt bzw. um sie ergänzt werden.

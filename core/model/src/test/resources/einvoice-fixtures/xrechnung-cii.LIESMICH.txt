@@ -1,0 +1,16 @@
+xrechnung-cii.xml
+==================
+
+Typ: XRechnung/ZUGFeRD in der CII-Syntax (CrossIndustryInvoice), gültige
+Testrechnung, als reine XML-Datei (ohne PDF-Hülle).
+
+Erwartetes Ergebnis beim Import:
+- Import gelingt ohne Fehler.
+- Verkäufer: "Testkunde Lieferant GmbH"
+- Rechnungsnummer: "RE-2027-TEST-002"
+- Rechnungsdatum: 18.02.2027, Fälligkeit: 18.03.2027
+- Betrag: 119.00 EUR
+- Syntax: CII
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

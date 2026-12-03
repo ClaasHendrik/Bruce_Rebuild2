@@ -73,7 +73,7 @@ fun ReceivedInvoiceListScreen(importUri: String? = null, onBack: () -> Unit) {
             )
         },
         floatingActionButton = {
-            FloatingActionButton(onClick = { pickFile.launch(arrayOf("application/xml", "text/xml")) }) {
+            FloatingActionButton(onClick = { pickFile.launch(arrayOf("application/xml", "text/xml", "application/pdf")) }) {
                 Icon(Icons.Default.Add, contentDescription = "Datei importieren")
             }
         },

@@ -7,6 +7,7 @@ import androidx.lifecycle.viewModelScope
 import de.hanseat.app.exportlog.ExportLogWriter
 import de.hanseat.core.data.ReceivedInvoiceRepository
 import de.hanseat.core.model.DomainException
+import de.hanseat.core.model.PdfEmbeddedXmlExtractor
 import de.hanseat.core.model.ReceivedInvoice
 import java.io.File
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -43,7 +44,8 @@ class ReceivedInvoiceListViewModel(
             try {
                 val bytes = context.contentResolver.openInputStream(uri)?.use { it.readBytes() }
                     ?: throw IllegalStateException("Datei konnte nicht geöffnet werden")
-                val fileName = "e_invoice_${System.currentTimeMillis()}.xml"
+                val extension = if (PdfEmbeddedXmlExtractor.isPdf(bytes)) "pdf" else "xml"
+                val fileName = "e_invoice_${System.currentTimeMillis()}.$extension"
                 val dir = File(context.filesDir, "e_invoices").apply { mkdirs() }
                 File(dir, fileName).writeBytes(bytes)
                 repository.import(bytes, fileName)

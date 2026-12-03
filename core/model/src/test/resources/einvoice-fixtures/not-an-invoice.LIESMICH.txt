@@ -1,0 +1,12 @@
+not-an-invoice.xml
+===================
+
+Typ: wohlgeformtes XML, aber kein E-Rechnungs-Format (eine fiktive
+Bestandsliste).
+
+Erwartetes Ergebnis beim Import:
+- Import schlägt ABSICHTLICH fehl, mit einer klaren Fehlermeldung
+  ("unrecognized root element <Bestandsliste>"), keine Abstürze.
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

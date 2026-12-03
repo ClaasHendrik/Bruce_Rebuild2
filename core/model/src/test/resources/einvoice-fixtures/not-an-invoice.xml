@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<Bestandsliste>
+  <Artikel>
+    <Name>Schraube M4</Name>
+    <Lagerbestand>240</Lagerbestand>
+  </Artikel>
+  <Artikel>
+    <Name>Mutter M4</Name>
+    <Lagerbestand>180</Lagerbestand>
+  </Artikel>
+</Bestandsliste>

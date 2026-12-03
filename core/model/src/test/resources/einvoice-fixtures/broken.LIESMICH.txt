@@ -1,0 +1,12 @@
+broken.xml
+===========
+
+Typ: fehlerhaftes XML (nicht wohlgeformt — nicht geschlossene Elemente,
+abgeschnitten).
+
+Erwartetes Ergebnis beim Import:
+- Import schlägt ABSICHTLICH fehl, mit einer klaren Fehlermeldung
+  ("not well-formed XML (...)"), keine Abstürze.
+
+Synthetische Testdatei, Übergangslösung für §9.2 (siehe
+xrechnung-ubl-invoice.LIESMICH.txt für den vollständigen Hinweis).

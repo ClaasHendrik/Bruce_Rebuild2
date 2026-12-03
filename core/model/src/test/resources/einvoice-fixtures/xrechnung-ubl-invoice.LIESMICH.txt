@@ -1,0 +1,17 @@
+xrechnung-ubl-invoice.xml
+==========================
+
+Typ: XRechnung (UBL 2.1 Invoice), gültige Testrechnung.
+
+Erwartetes Ergebnis beim Import:
+- Import gelingt ohne Fehler.
+- Verkäufer: "Testkunde Lieferant GmbH"
+- Rechnungsnummer: "RE-2027-TEST-001"
+- Rechnungsdatum: 15.02.2027, Fälligkeit: 15.03.2027
+- Betrag: 357.00 EUR
+- Syntax: UBL
+- Keine Gutschrift (InvoiceTypeCode 380).
+
+Dies ist eine synthetische Testdatei (keine echten Kundendaten), die als
+Übergangslösung die in §9.2 der Spezifikation genannte, noch nicht
+verfügbare Datei "CHC-KON-Testdateien-Dateiformate-261202-v1.zip" ersetzt.
